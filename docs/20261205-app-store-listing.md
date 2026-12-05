@@ -313,10 +313,21 @@ so submissions go through the API key only.
 - [ ] Create the App Store Connect app record: name above, bundle ID
       `fun.gilla.openmind`, SKU of your choice, primary language
       English (UK).
-- [ ] In the Clerk dashboard for `clerk.openmind.gilla.fun`, enable the
-      **Apple** social connection, and under Native applications add the
-      iOS app with team ID `7D2V3RM56T` and bundle ID `fun.gilla.openmind`.
-      Without this, the Apple button fails at the token exchange.
+- [x] Clerk production: the Native API is on, and the iOS app
+      (`7D2V3RM56T` / `fun.gilla.openmind`) and Android app are registered
+      under Native applications. The Apple connection carries `bundle_id`.
+- [ ] Clerk production: turn the **Apple** connection on. It is off on
+      purpose. With no Apple Services ID, enabling it puts an Apple button
+      on the web sign-in and on the hosted sign-up page that ends at
+      Apple's "Invalid OAuth Client Request" (checked 2026-12-05). In the
+      Apple Developer portal, create a Services ID (return URL
+      `https://clerk.openmind.gilla.fun/v1/oauth_callback`) and a Sign in
+      with Apple key (.p8, into 1Password). Then run
+      `clerk config patch --instance prod` with `connection_oauth_apple`
+      set to `enabled: true`, `client_id`, `client_secret` (the .p8
+      contents), `key_id`, and `team_id` `7D2V3RM56T`. Do this before the
+      iOS build goes to review, or the app's Apple button fails at the
+      token exchange.
 - [x] `CLERK_SECRET_KEY` reaches the api container in production
       (deployed 2026-12-05), so `DELETE /api/account` removes the Clerk
       user as well as the data.
