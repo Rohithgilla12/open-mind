@@ -2,7 +2,8 @@
 // sign-out helpers. Screens read `configured` to gate content and the
 // unconfigured guard uses it to redirect to Settings.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { unregisterPushDevice } from "./api";
+import { deleteAccount as requestAccountDeletion, unregisterPushDevice, type DeleteAccountResult } from "./api";
+import { clearQueue } from "./capture-queue";
 import { getStoredPushToken, setStoredPushToken } from "./notifications";
 import {
   clearSettings,
@@ -10,6 +11,7 @@ import {
   setSettings as persistSettings,
   type Settings,
 } from "./settings";
+import { discardSharedPending } from "./shared-pending";
 
 type SettingsContextValue = {
   settings: Settings | null;
@@ -18,6 +20,7 @@ type SettingsContextValue = {
   reload: () => Promise<void>;
   save: (settings: Settings) => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<DeleteAccountResult>;
 };
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -105,13 +108,35 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setSettings(null);
   }, [settings]);
 
+  const deleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
+    const result = await requestAccountDeletion(settings ?? undefined);
+    if (result.kind !== "deleted" && result.kind !== "unauthorized") return result;
+    // Unlike signOut, nothing is released server-side: the token is dead
+    // either way, and a deleted account takes its push registration with it.
+    // Queued and share-parked captures are dropped rather than kept for the
+    // next sign-in, which could be a different account.
+    await setStoredPushToken(null);
+    await Promise.all([clearQueue(), discardSharedPending()]);
+    await clearSettings();
+    setSettings(null);
+    return result;
+  }, [settings]);
+
   useEffect(() => {
     void reload();
   }, [reload]);
 
   const value = useMemo<SettingsContextValue>(
-    () => ({ settings, loading, configured: settings !== null, reload, save, signOut }),
-    [settings, loading, reload, save, signOut],
+    () => ({
+      settings,
+      loading,
+      configured: settings !== null,
+      reload,
+      save,
+      signOut,
+      deleteAccount,
+    }),
+    [settings, loading, reload, save, signOut, deleteAccount],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

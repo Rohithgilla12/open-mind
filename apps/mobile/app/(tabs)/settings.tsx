@@ -1,6 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -43,7 +46,9 @@ type NotifyStatus =
   | { kind: "disableError" };
 
 export default function SettingsScreen() {
-  const { settings, save, signOut } = useSettingsContext();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { settings, save, signOut, deleteAccount } = useSettingsContext();
   const [instanceUrl, setInstanceUrl] = useState("");
   const [token, setToken] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -56,6 +61,8 @@ export default function SettingsScreen() {
   const [notifyEnabled, setNotifyEnabled] = useState(false);
   const [notifyBusy, setNotifyBusy] = useState(false);
   const [notifyStatus, setNotifyStatus] = useState<NotifyStatus>({ kind: "idle" });
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (settings) {
@@ -190,6 +197,64 @@ export default function SettingsScreen() {
     setStatus({ kind: "idle" });
   }
 
+  function onDeleteAccount() {
+    setDeleteError(null);
+    Alert.alert(
+      "Delete your account?",
+      "This permanently deletes your Openmind account and everything in it: every save, photo, Lens, and feed, plus the sign-in itself. It can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Continue",
+          style: "destructive",
+          onPress: () =>
+            Alert.alert(
+              "Delete everything?",
+              "Your library will be erased from the server and you'll be signed out on this device.",
+              [
+                { text: "Keep my account", style: "cancel" },
+                { text: "Delete account", style: "destructive", onPress: () => void confirmDelete() },
+              ],
+            ),
+        },
+      ],
+    );
+  }
+
+  async function confirmDelete() {
+    setDeleting(true);
+    const result = await deleteAccount();
+    setDeleting(false);
+    switch (result.kind) {
+      case "deleted":
+      case "unauthorized":
+        // The cached library belongs to the account that's gone; the next
+        // sign-in must not paint it.
+        queryClient.clear();
+        setInstanceUrl("");
+        setToken("");
+        setStatus({ kind: "idle" });
+        setNotifyEnabled(false);
+        router.replace("/sign-in");
+        Alert.alert(
+          result.kind === "deleted" ? "Account deleted" : "Already signed out",
+          result.kind === "deleted"
+            ? "Your account and all of its data have been deleted."
+            : "This device's sign-in had already been revoked, so the account wasn't deleted. Sign in again to delete it.",
+        );
+        return;
+      case "offline":
+        setDeleteError("Couldn't reach your instance. Nothing was deleted. Check your connection and try again.");
+        return;
+      case "unavailable":
+        setDeleteError(result.message);
+        return;
+      case "failed":
+        setDeleteError(`Couldn't delete your account (${result.status}). Nothing was deleted. Try again.`);
+        return;
+    }
+  }
+
   const checking = status.kind === "checking";
   const claiming = claimStatus.kind === "claiming";
 
@@ -316,11 +381,30 @@ export default function SettingsScreen() {
           ) : null}
 
           {settings ? (
-            <PressScale onPress={onSignOut}>
-              <View style={styles.secondaryButton}>
-                <Text style={styles.secondaryButtonText}>Sign out</Text>
-              </View>
-            </PressScale>
+            <>
+              <PressScale onPress={onSignOut} disabled={deleting}>
+                <View style={styles.secondaryButton}>
+                  <Text style={styles.secondaryButtonText}>Sign out</Text>
+                </View>
+              </PressScale>
+
+              <Text style={[styles.sectionHeading, styles.dangerHeading]}>Delete account</Text>
+              <Text style={styles.sectionHint}>
+                Permanently erase your account and everything saved in it.
+              </Text>
+              {deleteError ? (
+                <Text style={[styles.status, { color: colors.danger }]}>{deleteError}</Text>
+              ) : null}
+              <PressScale onPress={onDeleteAccount} disabled={deleting}>
+                <View style={styles.dangerButton}>
+                  {deleting ? (
+                    <ActivityIndicator color={colors.paper} />
+                  ) : (
+                    <Text style={styles.dangerButtonText}>Delete account</Text>
+                  )}
+                </View>
+              </PressScale>
+            </>
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -477,6 +561,14 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   secondaryButtonText: { color: colors.danger, fontFamily: fonts.sansSemiBold, fontSize: 15 },
+  dangerHeading: { marginTop: spacing.xxl },
+  dangerButton: {
+    backgroundColor: colors.danger,
+    borderRadius: radius.button,
+    paddingVertical: spacing.md,
+    alignItems: "center",
+  },
+  dangerButtonText: { color: colors.paper, fontFamily: fonts.sansSemiBold, fontSize: 15 },
   connectButton: {
     borderRadius: radius.button,
     borderWidth: 1,

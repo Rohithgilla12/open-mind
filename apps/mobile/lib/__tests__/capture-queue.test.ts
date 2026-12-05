@@ -19,7 +19,14 @@ jest.mock("../api", () => ({
   saveItem: (p: unknown) => mockSaveItem(p),
 }));
 
-import { enqueueAsset, flushQueue, listQueued, removeQueued, enqueue } from "../capture-queue";
+import {
+  clearQueue,
+  enqueue,
+  enqueueAsset,
+  flushQueue,
+  listQueued,
+  removeQueued,
+} from "../capture-queue";
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -29,6 +36,17 @@ beforeEach(async () => {
   mockQueueFileExists.mockImplementation(() => true);
   mockUploadAsset.mockClear();
   mockSaveItem.mockClear();
+});
+
+test("clearQueue empties the queue and deletes every asset file", async () => {
+  await enqueue({ url: "https://example.com/a" });
+  const { ids } = await enqueueAsset([{ uri: "file:///tmp/a.jpg", name: "a.jpg", type: "image/jpeg" }]);
+
+  await clearQueue();
+
+  expect(await listQueued()).toEqual([]);
+  expect(mockDeleteQueueFile).toHaveBeenCalledTimes(1);
+  expect(mockDeleteQueueFile).toHaveBeenCalledWith(`file:///q/${ids[0]}.jpg`);
 });
 
 test("enqueueAsset copies each file and stores an asset entry", async () => {

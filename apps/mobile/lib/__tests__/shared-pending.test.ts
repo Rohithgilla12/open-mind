@@ -9,6 +9,7 @@ jest.mock("../capture-queue", () => ({
 
 const mockMissingFilenames = new Set<string>();
 const mockFileDelete = jest.fn();
+const mockDirDelete = jest.fn();
 jest.mock("expo-file-system", () => {
   class File {
     uri: string;
@@ -24,7 +25,16 @@ jest.mock("expo-file-system", () => {
   }
   return {
     File,
-    Directory: class {},
+    Directory: class {
+      uri: string;
+      exists = true;
+      constructor(...parts: unknown[]) {
+        this.uri = parts.map((p) => (p && (p as { uri?: string }).uri) || String(p)).join("/");
+      }
+      delete() {
+        mockDirDelete(this.uri);
+      }
+    },
     Paths: { appleSharedContainers: { "group.fun.gilla.openmind": { uri: "GROUP" } } },
   };
 });
@@ -48,7 +58,7 @@ jest.mock("@bacons/apple-targets", () => ({
 }));
 
 import { Paths } from "expo-file-system";
-import { drainSharedPending } from "../shared-pending";
+import { discardSharedPending, drainSharedPending } from "../shared-pending";
 
 beforeEach(() => {
   mockStore = {};
@@ -56,6 +66,7 @@ beforeEach(() => {
   mockEnqueue.mockClear();
   mockEnqueueAsset.mockClear();
   mockFileDelete.mockClear();
+  mockDirDelete.mockClear();
   mockSet.mockClear();
 });
 
@@ -193,4 +204,18 @@ test("record with non-numeric createdAt is filtered out before drain", async () 
   expect(n).toBe(1);
   expect(mockEnqueue).toHaveBeenCalledWith({ url: "https://ok.com" });
   expect(mockEnqueue).not.toHaveBeenCalledWith({ url: "https://bad.com" });
+});
+
+test("discard drops every parked share and its files without enqueuing any", async () => {
+  mockStore.pendingShares = [
+    { kind: "asset", filename: "u.jpg", name: "u.jpg", mimeType: "image/jpeg", createdAt: 1 },
+    { kind: "url", value: "https://example.com", createdAt: 2 },
+  ];
+
+  await discardSharedPending();
+
+  expect(mockStore.pendingShares).toBeUndefined();
+  expect(mockDirDelete).toHaveBeenCalledWith("GROUP/pending-shares");
+  expect(mockEnqueue).not.toHaveBeenCalled();
+  expect(mockEnqueueAsset).not.toHaveBeenCalled();
 });
