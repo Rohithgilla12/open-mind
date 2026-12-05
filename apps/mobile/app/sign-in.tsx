@@ -1,7 +1,8 @@
 // Native Clerk sign-in — Sign in with Apple (iOS), Google SSO, or an email
 // one-time code. Every path ends the same way: mint a durable omk_ API key
-// from the Clerk session, sign the Clerk session back out (the app never keeps a live Clerk session;
-// the minted key is the only credential it stores), then persist it exactly
+// from the Clerk session, sign the Clerk session back out (the app never
+// keeps a live Clerk session; the minted key is the only credential it
+// stores), then persist it exactly
 // like a manual Settings save. By default the publishable key points at the
 // hosted instance's Clerk, so sign-in works out of the box; self-hosters on an
 // instance without Clerk build with an empty EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY
@@ -296,7 +297,7 @@ function ClerkSignIn() {
       {appleAvailable ? (
         // The system sheet covers the screen while Apple's flow runs, so the
         // button needs no spinner of its own; it only has to ignore taps.
-        <View pointerEvents={busy ? "none" : "auto"} style={busy && styles.dimmed}>
+        <View style={busy && styles.busyApple}>
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
@@ -448,7 +449,7 @@ const styles = StyleSheet.create({
   },
   inputFocused: { borderColor: colors.cobalt, borderWidth: 1.5 },
   appleButton: { height: 46 },
-  dimmed: { opacity: 0.5 },
+  busyApple: { opacity: 0.5, pointerEvents: "none" },
   primaryButton: {
     backgroundColor: colors.cobalt,
     borderRadius: radius.button,

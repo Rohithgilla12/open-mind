@@ -213,6 +213,11 @@ describe("deleteAccount()", () => {
       expect(mockSetStoredPushToken).toHaveBeenCalledWith(null);
       expect(mockClearQueue).toHaveBeenCalledTimes(1);
       expect(mockDiscardSharedPending).toHaveBeenCalledTimes(1);
+      // A drain still in flight moves parked shares into the queue, so the
+      // queue must be cleared after the parked shares are gone.
+      expect(mockDiscardSharedPending.mock.invocationCallOrder[0]).toBeLessThan(
+        mockClearQueue.mock.invocationCallOrder[0],
+      );
       expect(mockClearSettings).toHaveBeenCalledTimes(1);
       expect(latest().configured).toBe(false);
     },

@@ -2,7 +2,11 @@
 // sign-out helpers. Screens read `configured` to gate content and the
 // unconfigured guard uses it to redirect to Settings.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { deleteAccount as requestAccountDeletion, unregisterPushDevice, type DeleteAccountResult } from "./api";
+import {
+  deleteAccount as requestAccountDeletion,
+  unregisterPushDevice,
+  type DeleteAccountResult,
+} from "./api";
 import { clearQueue } from "./capture-queue";
 import { getStoredPushToken, setStoredPushToken } from "./notifications";
 import {
@@ -114,9 +118,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     // Unlike signOut, nothing is released server-side: the token is dead
     // either way, and a deleted account takes its push registration with it.
     // Queued and share-parked captures are dropped rather than kept for the
-    // next sign-in, which could be a different account.
+    // next sign-in, which could be a different account. Parked shares go
+    // first because an in-flight drain moves them into the queue.
     await setStoredPushToken(null);
-    await Promise.all([clearQueue(), discardSharedPending()]);
+    await discardSharedPending();
+    await clearQueue();
     await clearSettings();
     setSettings(null);
     return result;
