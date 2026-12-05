@@ -642,6 +642,51 @@ export async function registerPushDevice(
   }
 }
 
+export type DeleteAccountResult =
+  | { kind: "deleted" }
+  /** The token was already rejected, so this device is effectively signed out. */
+  | { kind: "unauthorized" }
+  /** The instance refuses deletion (single-user mode); `message` is the server's own. */
+  | { kind: "unavailable"; message: string }
+  | { kind: "offline" }
+  | { kind: "failed"; status: number };
+
+/**
+ * Permanently delete the signed-in account and all of its data via
+ * DELETE {instanceUrl}/api/account.
+ */
+export async function deleteAccount(override?: Settings): Promise<DeleteAccountResult> {
+  const settings = await resolveSettings(override);
+  if (!settings) return { kind: "offline" };
+  let res: Response;
+  try {
+    res = await fetch(`${settings.instanceUrl}/api/account`, {
+      method: "DELETE",
+      headers: authHeaders(settings.token),
+    });
+  } catch {
+    return { kind: "offline" };
+  }
+  switch (res.status) {
+    case 204:
+      return { kind: "deleted" };
+    case 401:
+      return { kind: "unauthorized" };
+    case 409: {
+      let message = "This instance doesn't support deleting accounts.";
+      try {
+        const body = (await res.json()) as { error?: unknown };
+        if (typeof body.error === "string" && body.error) message = body.error;
+      } catch {
+        // A 409 is a refusal whatever its body says; keep the fallback text.
+      }
+      return { kind: "unavailable", message };
+    }
+    default:
+      return { kind: "failed", status: res.status };
+  }
+}
+
 /**
  * Stop delivering push notifications to a token, via
  * POST {instanceUrl}/api/push-devices/unregister. A POST rather than a
