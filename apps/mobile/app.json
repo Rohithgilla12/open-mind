@@ -3,12 +3,12 @@
     "name": "Openmind",
     "slug": "openmind",
     "scheme": "openmind",
-    "version": "0.2.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "fun.gilla.openmind",
       "appleTeamId": "7D2V3RM56T",
       "entitlements": {
@@ -30,7 +30,12 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-web-browser",
       "expo-status-bar",
       [
@@ -58,14 +63,19 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Openmind to centre the places map on your location."
+          "locationWhenInUsePermission": "Openmind uses your location to centre the places map near you.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Openmind to save photos from your library.",
-          "cameraPermission": "Allow Openmind to take a photo to save."
+          "photosPermission": "Openmind saves photos you choose from your library to your collection.",
+          "cameraPermission": "Openmind uses the camera to take a photo and save it to your collection.",
+          "microphonePermission": false
         }
       ],
       [
