@@ -48,6 +48,9 @@ export type Settings =
 export type Account =
   paths["/account"]["get"]["responses"]["200"]["content"]["application/json"];
 
+export type ApiError =
+  paths["/account"]["delete"]["responses"]["409"]["content"]["application/json"];
+
 export type PatchSettingsRequest =
   paths["/settings"]["patch"]["requestBody"]["content"]["application/json"];
 
