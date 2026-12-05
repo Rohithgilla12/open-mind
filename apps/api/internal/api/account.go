@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/rohithgilla12/openmind/api/internal/jobs"
 )
 
 // GetAccount returns read-only facts about the calling account — its identity
@@ -85,7 +87,8 @@ func (s *Server) deleteAccountRows(ctx context.Context, uid uuid.UUID) ([]uuid.U
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.store.Queries.WithTx(tx)
 
-	if _, err := q.LockUserForDeletion(ctx, uid); err != nil {
+	clerkID, err := q.LockUserForDeletion(ctx, uid)
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
 		}
@@ -119,6 +122,13 @@ func (s *Server) deleteAccountRows(ctx context.Context, uid uuid.UUID) ([]uuid.U
 	}
 	if _, err := q.DeleteUser(ctx, uid); err != nil {
 		return nil, fmt.Errorf("deleting user: %w", err)
+	}
+	// Enqueued inside the transaction so the identity is removed if and only
+	// if the data delete commits.
+	if clerkID.Valid && s.auth.ClerkSecretKey != "" {
+		if _, err := s.riverClient.InsertTx(ctx, tx, jobs.DeleteClerkUserArgs{ClerkUserID: clerkID.String}, nil); err != nil {
+			return nil, fmt.Errorf("enqueueing clerk identity deletion: %w", err)
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("committing: %w", err)

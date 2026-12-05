@@ -97,8 +97,9 @@ const pollInterval = 30 * time.Minute
 // video) for the extract-places worker; reelExtractor is the optional
 // yt-dlp/ffmpeg extractor used to satisfy the video rung, and is nil when
 // deep media is unavailable (binaries not on PATH) or the ceiling doesn't
-// require it.
-func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefresher, kindleDeps KindleDeps, notifyDeps NotifyDeps, geocoder geo.Geocoder, reelMode reelmedia.Mode, reelExtractor *reelmedia.Extractor, workersOn bool) (*river.Client[pgx.Tx], error) {
+// require it. clerkSecretKey authenticates the delete_clerk_user worker
+// against Clerk's Backend API; it too is unused on the insert-only path.
+func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefresher, kindleDeps KindleDeps, notifyDeps NotifyDeps, geocoder geo.Geocoder, reelMode reelmedia.Mode, reelExtractor *reelmedia.Extractor, workersOn bool, clerkSecretKey string) (*river.Client[pgx.Tx], error) {
 	cfg := &river.Config{}
 	// scanWorker, enrichWorker, notifyScanWorker, and driftScanWorker are
 	// registered before the client exists (AddWorker needs a worker instance
@@ -135,6 +136,7 @@ func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefr
 		driftScanWorker = &ScanDriftScoresWorker{Store: p.Store, Jev: jevClient}
 		river.AddWorker(workers, driftScanWorker)
 		river.AddWorker(workers, &ScoreDriftWorker{Store: p.Store, Jev: jevClient})
+		river.AddWorker(workers, &DeleteClerkUserWorker{SecretKey: clerkSecretKey})
 		cfg.Workers = workers
 		cfg.Queues = map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 5},

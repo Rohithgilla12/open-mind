@@ -272,3 +272,55 @@ func TestDeleteAccountCoversEveryNonCascadingFK(t *testing.T) {
 		t.Errorf("non-cascading FKs to users = %v, want %v", got, want)
 	}
 }
+
+func TestDeleteAccountEnqueuesClerkDeletion(t *testing.T) {
+	cases := []struct {
+		name      string
+		secret    string
+		withClerk bool
+		wantJob   bool
+	}{
+		{"clerk identity and secret", "sk_test", true, true},
+		{"no secret configured", "", true, false},
+		{"account without a clerk identity", "sk_test", false, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s, rc, _ := testDeps(t)
+			srv, as := newAccountSrv(t, s, rc, api.AuthConfig{Mode: api.AuthModeClerk, ClerkSecretKey: tc.secret})
+			ctx := context.Background()
+			uid := uuid.New()
+			clerkID := "user_" + uuid.NewString()
+			if tc.withClerk {
+				u, err := s.Queries.CreateUserFromClerk(ctx, db.CreateUserFromClerkParams{ClerkUserID: pgtype.Text{String: clerkID, Valid: true}})
+				if err != nil {
+					t.Fatalf("create clerk user: %v", err)
+				}
+				uid = u.ID
+			} else if err := s.Queries.EnsureUser(ctx, uid); err != nil {
+				t.Fatalf("ensure user: %v", err)
+			}
+			acct := seedAccount(t, s, as, uid)
+
+			if resp := deleteAccount(t, srv.URL, acct.apiKey); resp.StatusCode != http.StatusNoContent {
+				t.Fatalf("delete status = %d, want 204", resp.StatusCode)
+			}
+
+			rows, err := s.Pool.Query(ctx, `SELECT args->>'clerk_user_id' FROM river_job WHERE kind = 'delete_clerk_user'`)
+			if err != nil {
+				t.Fatalf("listing jobs: %v", err)
+			}
+			got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			if err != nil {
+				t.Fatalf("collecting jobs: %v", err)
+			}
+			var want []string
+			if tc.wantJob {
+				want = []string{clerkID}
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("delete_clerk_user jobs = %v, want %v", got, want)
+			}
+		})
+	}
+}

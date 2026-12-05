@@ -42,6 +42,9 @@ type AuthConfig struct {
 	LegacyToken string
 	// Verifier validates Clerk session JWTs. Required when Mode == AuthModeClerk.
 	Verifier *auth.JWTVerifier
+	// ClerkSecretKey lets account deletion also remove the Clerk identity.
+	// Empty in clerk mode deletes the account's data but leaves the identity.
+	ClerkSecretKey string
 }
 
 // authenticate resolves the caller's identity for every request except
