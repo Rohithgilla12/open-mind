@@ -53,9 +53,21 @@
   depleted`; at 2026-12-05 87 jobs were discarded (25 attempts used) and 287
   were retrying. Saves still land (capture is unaffected) but stay `pending`
   with no title, summary, tags, embedding, or places. Fix: top up the Gemini
-  project in AI Studio, or add a second provider to `AI_PROVIDERS`. Then
-  re-queue the discarded jobs. A 402 should also fail over like a 429 does,
-  and nothing alerted on three weeks of failures.
+  project in AI Studio, or add a second provider to `AI_PROVIDERS`. A 402
+  should also fail over like a 429 does, and nothing alerted on three weeks
+  of failures.
+  - 2026-12-05 stopgap, now torn down: a box-only OpenAI-compatible shim over
+    the owner's `agy` (Antigravity) sign-in ran as `AI_PROVIDERS=openai`,
+    capped at a 15% weekly-quota floor. It enriched the App Review demo
+    account and 232 of the 401 backlog jobs before the floor stopped it.
+    Text only: no embeddings, and images were described from the filename.
+  - State now: the box `.env` ends with `AI_PROVIDERS=noop`, which overrides
+    `AI_PROVIDER=gemini`. **Delete that line after topping up** and recreate
+    the api. 160 `enrich_item` jobs are `retryable` (max_attempts raised to
+    35 so none is discarded with a failure notification); they retry on
+    River's backoff over the next days under whatever provider is set. Items
+    that ran under the shim have no embedding, so re-enrich them once Gemini
+    is back if vector search matters for them.
 - iOS App Store submission (v1.0.0). Code merged (PR #75) and deployed
   2026-12-05. The app crashed at launch on iOS 27 when built with Xcode 27
   (no UIScene lifecycle); `expo-build-properties` `ios.enableSceneSupport` fixes

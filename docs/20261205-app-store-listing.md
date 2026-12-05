@@ -197,9 +197,9 @@ that shape the set:
   describes it. No second line.
 - **No URLs, pricing, copyright symbols, or other platforms' logos or
   names.** So: no "Send to Kindle" pill (it shows only on items with a
-  URL, so use an image save for the detail shot); no Wikipedia, GitHub,
-  or Gutenberg cards in view; share from Photos rather than a third-party
-  web page in Safari.
+  URL, so the detail shot uses a note); no Wikipedia, GitHub, or
+  Gutenberg cards in view, not even a domain on a card edge; share from
+  Photos rather than a third-party web page in Safari.
 - **4+ content**, a clear focal point kept away from the edges.
 - **Check in App Store Connect's preview** before submitting.
 
@@ -208,11 +208,19 @@ that shape the set:
 | 1 | Library | A home for everything you notice. |
 | 2 | Share sheet over Photos, Openmind selected | Save it without leaving. |
 | 3 | Library filtered by a palette colour | Remember the blue one? |
-| 4 | Search with notes and images in the results | Find it by a fragment. |
-| 5 | Image save detail: hero, palette, AI title, tags | Every save, kept whole. |
-| 6 | Desk | Keep this week close. |
-| 7 | Capture with a typed note | Catch it before it goes. |
-| 8 | Places map | Every place you meant to go. |
+| 4 | Search for "landscape" finding two paintings by meaning | Find it by a fragment. |
+| 5 | Note detail: AI title, summary, tags | Every save, kept whole. |
+| 6 | Desk with Earthrise, the wave, and two notes | Keep this week close. |
+| 7 | Capture with a typed note, keyboard hidden | Catch it before it goes. |
+
+There is no places shot: place extraction runs only on social-video saves,
+and the demo account has none.
+
+The framed set (2026-12-05) lives outside the repo: `app-store-6.9/`
+(1320 × 2868), `play/` (1080 × 1920), `play-feature-graphic.png`
+(1024 × 500), the raw captures in `raw/`, and `make-frames.py`, which
+re-renders the frames from the raw captures with headless Chrome. Retake
+the raws, not the frames, when the UI changes.
 
 Not done yet: an app preview video (optional, up to three) and a layered
 Liquid Glass icon from Icon Composer (recommended, not required; the
@@ -324,10 +332,10 @@ so submissions go through the API key only.
       (deployed 2026-12-05).
 - [ ] Enrichment works in production. Since 2026-11-14 every
       `enrich_item` job fails with Gemini `402 prepayment credits
-      depleted`, so new saves stay pending with no title, summary, or
-      tags. Top up the Gemini project (or add a second provider to
-      `AI_PROVIDERS`), then re-queue the discarded jobs. Reviewers will
-      see pending cards until this is fixed.
+      depleted`. The demo account was enriched on 2026-12-05 through a
+      temporary stopgap (see `TODO.md`), so the reviewer sees finished
+      cards, but production is back on `noop`: anything the reviewer
+      saves stays without a summary or tags until Gemini is topped up.
 - [ ] Upload the 6.9" screenshots from the screenshot set.
 - [ ] Fill the App Privacy questionnaire exactly as above, and the age
       rating questionnaire.
