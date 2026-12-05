@@ -53,9 +53,13 @@
   depleted`; at 2026-12-05 87 jobs were discarded (25 attempts used) and 287
   were retrying. Saves still land (capture is unaffected) but stay `pending`
   with no title, summary, tags, embedding, or places. Fix: top up the Gemini
-  project in AI Studio, or add a second provider to `AI_PROVIDERS`. A 402
-  should also fail over like a 429 does, and nothing alerted on three weeks
-  of failures.
+  project in AI Studio. A second provider in `AI_PROVIDERS` is not a drop-in
+  fix: it needs `OPENAI_EMBED_MODEL` set to a 768-dimension model, and its
+  vectors would share `item_embeddings.embedding` with Gemini's, with no
+  record of which model wrote each row, so `SearchVector` would rank across
+  two vector spaces. Keep one embedding model, or tag vectors by model,
+  filter on it, and backfill. A 402 should also fail over like a 429 does,
+  and nothing alerted on three weeks of failures.
   - 2026-12-05 stopgap, now torn down: a box-only OpenAI-compatible shim over
     the owner's `agy` (Antigravity) sign-in ran as `AI_PROVIDERS=openai`,
     capped at a 15% weekly-quota floor. It enriched the App Review demo

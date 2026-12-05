@@ -89,13 +89,16 @@ Must agree with the App Store privacy label and `/privacy`.
 Yes.
 
 **Is all of the user data collected by your app encrypted in transit?**
-Yes (HTTPS only).
+Yes. The hosted service at `https://openmind.gilla.fun` accepts HTTPS
+only. Someone who points the app at a server they host themselves picks
+that server's transport, and that data goes to their infrastructure, not
+to us.
 
 **Do you provide a way for users to request that their data is deleted?**
 Yes. In-app: Settings → Delete account. Web: sign in at
-`https://openmind.gilla.fun/settings` → Delete account. Play also asks
-for a **delete-account URL** that works without the app; use
-`https://openmind.gilla.fun/settings` (the privacy policy at
+`https://openmind.gilla.fun/settings/devices` → Delete account. Play
+also asks for a **delete-account URL** that works without the app; use
+`https://openmind.gilla.fun/settings/devices` (the privacy policy at
 `/privacy` describes the same path).
 
 Declare as **collected**, not shared. Transfers to service providers
@@ -106,12 +109,14 @@ not "sharing" in Play's definition.
 |---|---|---|---|
 | Personal info → Email address | Yes | Required | Account management |
 | Personal info → Name | Yes | Optional (Google sign-in passes it) | Account management |
+| Personal info → User IDs | Yes | Required (the sign-in provider's user ID, stored with the account) | Account management |
+| Files and docs → Files and docs | Yes | Optional (PDFs and documents shared into the app are stored) | App functionality |
 | Photos and videos → Photos | Yes | Optional | App functionality |
 | App activity → Other user-generated content | Yes | Required | App functionality |
 | Device or other IDs → Device or other IDs | Yes | Optional (push token, after the user turns notifications on) | App functionality |
 
 Not collected: location (it only recentres the map on the device),
-contacts, financial info, health, messages, audio, files and docs,
+contacts, financial info, health, messages, audio,
 calendar, web browsing history, app info and performance, search
 history (same real-time reasoning as the App Store label).
 
@@ -166,6 +171,13 @@ Username field: `api-key`. Password field: the same key.
 - [ ] Build an AAB: `eas build -p android --profile production`. Check
       `eas.json` has an Android `production` profile building
       `app-bundle`.
+- [ ] Enrichment works in production. Gemini credits ran out on
+      2026-11-14 and production runs `noop` until they are topped up, so
+      new saves get no summary or tags, which the listing promises. Same
+      blocker as the App Store checklist; see `TODO.md`.
+- [x] `GOOGLE_MAPS_ANDROID_API_KEY` is in the EAS **production**
+      environment as well as preview (added 2026-12-05); without it
+      `app.config.js` omits the key and the map is blank.
 - [ ] Enrol in Play App Signing and add its SHA-1 to the Google Maps
       Android key restriction, or the places map renders blank for Play
       installs (the EAS upload key's SHA-1 alone is not enough).
