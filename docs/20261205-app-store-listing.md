@@ -180,10 +180,43 @@ iPhone only, so no iPad set is needed (`ios.supportsTablet` is false).
 | 6.9" | 1320 × 2868 (1290 × 2796 also accepted) | Yes, minimum one, up to ten |
 | 6.5" | 1284 × 2778 or 1242 × 2688 | Optional; App Store Connect scales the 6.9" set down when omitted |
 
-Captured from the iPhone 18 Pro Max simulator against the seeded demo
-account, never a real library, then framed with a caption at 1320 × 2868.
-Content in the demo account is public domain, so the screenshots carry
-no third-party rights.
+Captured from the iPhone 18 Pro Max simulator (exactly 1320 × 2868)
+against the seeded demo account, never a real library, then framed with
+one caption at 1320 × 2868. The demo content is public domain, so the
+screenshots carry no third-party rights.
+
+Rules from Apple's
+[App Store asset best practices](https://developer.apple.com/app-store/asset-best-practices/)
+that shape the set:
+
+- **Show the real app, current UI.** Shoot only after enrichment runs, so
+  cards show AI titles, tags, and summaries, never "ENRICHING…".
+- **Lead with the best features.** The first three appear in search
+  results, so they carry the pitch: Library, share sheet, colour filter.
+- **One short caption that adds to the picture**, not a sentence that
+  describes it. No second line.
+- **No URLs, pricing, copyright symbols, or other platforms' logos or
+  names.** So: no "Send to Kindle" pill (it shows only on items with a
+  URL, so use an image save for the detail shot); no Wikipedia, GitHub,
+  or Gutenberg cards in view; share from Photos rather than a third-party
+  web page in Safari.
+- **4+ content**, a clear focal point kept away from the edges.
+- **Check in App Store Connect's preview** before submitting.
+
+| # | Screen | Caption |
+|---|---|---|
+| 1 | Library | A home for everything you notice. |
+| 2 | Share sheet over Photos, Openmind selected | Save it without leaving. |
+| 3 | Library filtered by a palette colour | Remember the blue one? |
+| 4 | Search with notes and images in the results | Find it by a fragment. |
+| 5 | Image save detail: hero, palette, AI title, tags | Every save, kept whole. |
+| 6 | Desk | Keep this week close. |
+| 7 | Capture with a typed note | Catch it before it goes. |
+| 8 | Places map | Every place you meant to go. |
+
+Not done yet: an app preview video (optional, up to three) and a layered
+Liquid Glass icon from Icon Composer (recommended, not required; the
+current icon is a flat 1024 PNG).
 
 ---
 
