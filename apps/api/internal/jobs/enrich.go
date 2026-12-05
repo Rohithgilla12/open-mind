@@ -3,6 +3,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -45,6 +46,10 @@ type EnrichWorker struct {
 // itself succeeded, and a manual re-enrich re-offers the chance to enqueue.
 func (w *EnrichWorker) Work(ctx context.Context, job *river.Job[EnrichArgs]) error {
 	if err := w.Pipeline.Run(ctx, job.Args.UserID, job.Args.ItemID); err != nil {
+		if errors.Is(err, enrich.ErrItemNotFound) {
+			slog.Info("enrich: item no longer exists; skipping", "item_id", job.Args.ItemID)
+			return nil
+		}
 		// Only the final attempt notifies: intermediate retries are expected
 		// and invisible to the user. Successful enrichment stays silent by
 		// design — the item simply appearing in the Library is the success

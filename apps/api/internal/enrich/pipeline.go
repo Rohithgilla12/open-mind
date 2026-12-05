@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/pgvector/pgvector-go"
 	"github.com/rohithgilla12/openmind/api/internal/ai"
@@ -18,6 +19,10 @@ import (
 	"github.com/rohithgilla12/openmind/api/internal/store"
 	"github.com/rohithgilla12/openmind/api/internal/store/db"
 )
+
+// ErrItemNotFound means the item to enrich no longer exists: it was deleted,
+// or its whole account was. Retrying cannot help, so callers treat it as done.
+var ErrItemNotFound = errors.New("item not found")
 
 // Pipeline runs the staged enrichment for a saved item: extract → classify →
 // summarise → tag → embed. Every stage is idempotent and safe to re-run; a
@@ -62,6 +67,9 @@ func (p *Pipeline) httpClient() *http.Client {
 func (p *Pipeline) Run(ctx context.Context, userID, itemID uuid.UUID) error {
 	q := p.Store.Queries
 	item, err := q.GetItem(ctx, db.GetItemParams{UserID: userID, ID: itemID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("loading item %s: %w", itemID, ErrItemNotFound)
+	}
 	if err != nil {
 		return fmt.Errorf("loading item %s: %w", itemID, err)
 	}

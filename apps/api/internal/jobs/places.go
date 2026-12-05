@@ -68,6 +68,10 @@ type ExtractPlacesWorker struct {
 func (w *ExtractPlacesWorker) Work(ctx context.Context, job *river.Job[ExtractPlacesArgs]) error {
 	q := w.Store.Queries
 	item, err := q.GetItem(ctx, db.GetItemParams{UserID: job.Args.UserID, ID: job.Args.ItemID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		slog.Info("extract_places: item no longer exists; skipping", "item_id", job.Args.ItemID)
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("loading item %s: %w", job.Args.ItemID, err)
 	}
