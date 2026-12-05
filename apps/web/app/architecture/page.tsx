@@ -246,7 +246,8 @@ export default function ArchitecturePage() {
         <p style={{ fontSize: 14, color: c.inkMuted }}>
           Beyond the core four, dedicated jobs handle lead-image fetching, colour-palette
           extraction, place detection from reels, feed polling, Kindle delivery, daily Drift
-          scoring (optional TypeSafe Jev), and the notification outbox.
+          scoring (optional TypeSafe Jev), the notification outbox, and removing a deleted
+          account&apos;s Clerk identity.
         </p>
       </Section>
 
@@ -287,6 +288,13 @@ export default function ArchitecturePage() {
           bug unless explicitly justified. All SQL goes through sqlc in{" "}
           <code>internal/store</code>; there is no inline SQL in handlers or jobs. Self-hosted
           single-user mode is simply an account that provisions itself on first run.
+        </p>
+        <p>
+          Deleting an account (<code>DELETE /account</code>) removes every row the user owns and
+          the account itself in one transaction, so a failure leaves the account whole. The job
+          that deletes the Clerk sign-in identity is enqueued inside that same transaction, so it
+          exists only if the data delete commits; uploaded files are unlinked after commit.
+          Single-user instances refuse, since their one account is the instance.
         </p>
       </Section>
 

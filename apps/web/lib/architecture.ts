@@ -5,7 +5,7 @@
 // Keeping content as data — rather than buried in JSX — is what makes the page
 // cheap to maintain, and lets us unit-test it without a DOM.
 
-export const LAST_UPDATED = "2026-09-23";
+export const LAST_UPDATED = "2026-12-05";
 
 export type Principle = { title: string; body: string };
 export type PipelineStage = { name: string; note: string };
@@ -67,7 +67,7 @@ export const stack: StackRow[] = [
   { layer: "Documents", choice: "anydoc + wazero", why: ".docx/.odt/.rtf/.epub to Markdown; Rust compiled to WASM, committed as an artefact so no Rust toolchain is needed to build." },
   { layer: "AI", choice: "Gemini · OpenAI-compatible · noop", why: "Ordered fallback chain behind one adapter interface." },
   { layer: "Decisions (optional)", choice: "TypeSafe Jev", why: "Calibrated judgments on capture (tags/chips), opt-in Lens/search re-ranking, and daily Drift candidate scoring behind OPENMIND_TYPESAFE_API_KEY + AI-assisted organisation." },
-  { layer: "Auth", choice: "Clerk or bearer device keys", why: "AUTH_MODE picks one; token mode keeps self-hosting free of any third party." },
+  { layer: "Auth", choice: "Clerk or bearer device keys", why: "AUTH_MODE picks one; token mode keeps self-hosting free of any third party. In Clerk mode, deleting an account also deletes its Clerk identity through the Backend API (CLERK_SECRET_KEY)." },
   { layer: "Notifications", choice: "Postgres outbox · Expo push · e-mail", why: "At-least-once delivery with no broker; every channel is opt-in." },
   { layer: "Geocoding", choice: "Google Places or Nominatim (optional)", why: "Turns places named in a video into map pins; unset means places store by name only." },
   { layer: "Reel media", choice: "yt-dlp + ffmpeg (opt-in build)", why: "Samples video frames for on-screen place names; off unless the image is built with it." },
