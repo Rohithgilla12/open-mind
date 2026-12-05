@@ -59,6 +59,7 @@ type Server struct {
 	assetMaxByte int64
 	feeds        *feeds.Service
 	kindle       KindleConfig
+	auth         AuthConfig
 	// jev is the optional TypeSafe client for Lens/search re-ranking. Nil
 	// disables the path (same as a missing API key). Capture enrichment wires
 	// its own client on the pipeline; this field is retrieval-only.
@@ -78,7 +79,7 @@ type Server struct {
 // resolution in the rate limiters; nil trusts no proxy and limits by the
 // direct connection IP.
 func NewServer(s *store.Store, riverClient *river.Client[pgx.Tx], provider ai.Provider, authCfg AuthConfig, assetStore *assets.FSStore, maxBytes int64, feedSvc *feeds.Service, kindleCfg KindleConfig, trusted []*net.IPNet, jevClient JevClient) http.Handler {
-	srv := &Server{store: s, riverClient: riverClient, provider: provider, assetStore: assetStore, assetMaxByte: maxBytes, feeds: feedSvc, kindle: kindleCfg, jev: jevClient}
+	srv := &Server{store: s, riverClient: riverClient, provider: provider, assetStore: assetStore, assetMaxByte: maxBytes, feeds: feedSvc, kindle: kindleCfg, auth: authCfg, jev: jevClient}
 	r := chi.NewRouter()
 	// Rate limiting runs before credential resolution so failed guesses consume
 	// limiter tokens by construction — brute-force attempts are throttled to

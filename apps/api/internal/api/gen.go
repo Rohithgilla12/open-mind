@@ -294,6 +294,12 @@ type DriftResponse struct {
 	Total int `json:"total"`
 }
 
+// ErrorResponse The body every error response carries.
+type ErrorResponse struct {
+	// Error Human-readable message, safe to show as-is.
+	Error string `json:"error"`
+}
+
 // Feed defines model for Feed.
 type Feed struct {
 	CreatedAt time.Time          `json:"createdAt"`
@@ -765,6 +771,9 @@ type PatchSettingsJSONRequestBody = PatchSettingsRequest
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 
+	// (DELETE /account)
+	DeleteAccount(w http.ResponseWriter, r *http.Request)
+
 	// (GET /account)
 	GetAccount(w http.ResponseWriter, r *http.Request)
 
@@ -913,6 +922,11 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
+
+// (DELETE /account)
+func (_ Unimplemented) DeleteAccount(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // (GET /account)
 func (_ Unimplemented) GetAccount(w http.ResponseWriter, r *http.Request) {
@@ -1171,6 +1185,26 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// DeleteAccount operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAccount(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAccount(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetAccount operation middleware
 func (siw *ServerInterfaceWrapper) GetAccount(w http.ResponseWriter, r *http.Request) {
@@ -2626,6 +2660,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/account", wrapper.DeleteAccount)
+	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/account", wrapper.GetAccount)
 	})
