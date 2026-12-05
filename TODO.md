@@ -48,6 +48,17 @@
   in Notion ("Openmind — Chrome Web Store submission & update playbook");
   listing copy and permission justifications in
   `docs/20260731-chrome-web-store-listing.md`.
+- iOS App Store submission (v1.0.0). Code is ready on `feat/app-store-readiness`:
+  account deletion (API, web, and mobile), Sign in with Apple, unused purpose
+  strings removed, privacy manifests for the app and the share extension,
+  iPhone-only. **Order matters.** Deploy the API before the app goes to review,
+  because the 1.0.0 Delete account button calls `DELETE /api/account`, which
+  returns 404 on today's production. Set `CLERK_SECRET_KEY` on the **api**
+  container too. Without it, deletion removes the data but keeps the Clerk
+  identity. Remaining human-only steps are listed at the end of
+  `docs/20261205-app-store-listing.md`: the Clerk Apple connection and native
+  app, the ASC record, the demo account and key, screenshots, the nutrition
+  label, and an ASC API key for `eas submit`.
 
 ## Decided — don't re-raise
 - **Mobile and dock keep hard-defaulting to the hosted instance**
@@ -61,6 +72,21 @@
 - (see Issues)
 
 ## Later
+- App Store follow-ups (from the 2026-12-05 readiness work):
+  - The share extension still declares `TARGETED_DEVICE_FAMILY = "1,2"`.
+    `@bacons/apple-targets` hard-codes it for share targets. If App Store
+    validation rejects that inside an iPhone-only app, add a small config
+    plugin that forces it to `1`.
+  - expo-location still links code for always-location and motion. If the
+    upload sends an ITMS-90683 email asking for those purpose strings, restore
+    them with honest wording.
+  - Plain sign-out keeps the capture queue, so offline saves can upload into
+    whichever account signs in next. Delete account already clears the queue.
+  - An asset upload racing an account delete can leave a file on disk with no
+    row. The upload path inserts the row before writing the file.
+  - Re-signing in with the same Clerk identity before the `delete_clerk_user`
+    job runs creates a fresh, empty account. That account survives after the
+    job deletes the identity.
 - Jev phase 5 (write-up). Phase 4 Drift scoring + Phase 3 Lens re-rank are on
   main; thresholds stay provisional.
 - Instant-search follow-up: Enter still navigates, so committing a live query
