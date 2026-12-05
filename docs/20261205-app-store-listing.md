@@ -180,10 +180,10 @@ iPhone only, so no iPad set is needed (`ios.supportsTablet` is false).
 | 6.9" | 1320 × 2868 (1290 × 2796 also accepted) | Yes, minimum one, up to ten |
 | 6.5" | 1284 × 2778 or 1242 × 2688 | Optional; App Store Connect scales the 6.9" set down when omitted |
 
-Capture from the iPhone 17 Pro Max simulator (1320 × 2868) against the
-seeded demo account, never a real library. Suggested order: Library,
-item detail, share sheet card over Safari, Capture, Desk, search by
-colour, places map.
+Captured from the iPhone 18 Pro Max simulator against the seeded demo
+account, never a real library, then framed with a caption at 1320 × 2868.
+Content in the demo account is public domain, so the screenshots carry
+no third-party rights.
 
 ---
 
@@ -276,17 +276,26 @@ so submissions go through the API key only.
       **Apple** social connection, and under Native applications add the
       iOS app with team ID `7D2V3RM56T` and bundle ID `fun.gilla.openmind`.
       Without this, the Apple button fails at the token exchange.
-- [ ] Set `CLERK_SECRET_KEY` on the production server so the
-      `DELETE /api/account` endpoint can delete the Clerk user as well as
-      the data (check the server PR for the exact variable it reads).
-- [ ] Create the demo account, seed it with sample saves (articles, a
-      quote, a photo, a note, a couple of places), mint an `omk_` key
-      from web Settings → Devices, and paste it into the review notes in
-      App Store Connect only.
-- [ ] Update `/privacy` to say accounts can be deleted from the app
-      (it still says to contact the operator) and to mention that Apple
-      and Google may share your name. Set `CONTACT_EMAIL` in production.
-- [ ] Take the 6.9" screenshots from the seeded demo account.
+- [x] `CLERK_SECRET_KEY` reaches the api container in production
+      (deployed 2026-12-05), so `DELETE /api/account` removes the Clerk
+      user as well as the data.
+- [x] Demo account `appreview@gilla.fun` exists in production, seeded
+      with 20 public-domain saves: paintings from The Met's Open Access
+      collection, NASA's Earthrise, quotes from Seneca, Marcus Aurelius,
+      Montaigne, and Emerson, notes, and Project Gutenberg links. Its
+      `omk_` key is named "App Review" in web Settings. The key goes into
+      App Store Connect only; it is not in this repo. The account was
+      made through Clerk's backend API, so sign in as it with the key,
+      not an email code.
+- [x] `/privacy` covers in-app deletion and Apple/Google names
+      (deployed 2026-12-05).
+- [ ] Enrichment works in production. Since 2026-11-14 every
+      `enrich_item` job fails with Gemini `402 prepayment credits
+      depleted`, so new saves stay pending with no title, summary, or
+      tags. Top up the Gemini project (or add a second provider to
+      `AI_PROVIDERS`), then re-queue the discarded jobs. Reviewers will
+      see pending cards until this is fixed.
+- [ ] Upload the 6.9" screenshots from the screenshot set.
 - [ ] Fill the App Privacy questionnaire exactly as above, and the age
       rating questionnaire.
 - [ ] Create an App Store Connect API key (Users and Access →
