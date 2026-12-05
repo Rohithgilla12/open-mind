@@ -19,6 +19,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
+      "usesAppleSignIn": true,
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyAccessedAPITypes": [
@@ -133,6 +134,7 @@
       ],
       "expo-font",
       "expo-splash-screen",
+      "expo-apple-authentication",
       "@bacons/apple-targets",
       [
         "expo-location",
