@@ -98,8 +98,7 @@ func (s *Server) deleteAccountRows(ctx context.Context, uid uuid.UUID) ([]uuid.U
 	if err != nil {
 		return nil, fmt.Errorf("listing assets: %w", err)
 	}
-	// Children before items, items before feeds (items.feed_id), users last.
-	// Tables whose user_id cascades are left to DeleteUser.
+	// Every table whose user_id does not cascade; the rest go with DeleteUser.
 	steps := []struct {
 		table string
 		run   func(context.Context, uuid.UUID) error

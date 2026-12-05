@@ -16,8 +16,6 @@ const deleteAssetsForUser = `-- name: DeleteAssetsForUser :exec
 DELETE FROM assets WHERE user_id = $1
 `
 
-// Includes standalone uploads whose item_id is NULL, which no item cascade
-// would reach.
 func (q *Queries) DeleteAssetsForUser(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteAssetsForUser, userID)
 	return err
@@ -72,8 +70,6 @@ const deleteJevDecisionsForUser = `-- name: DeleteJevDecisionsForUser :exec
 DELETE FROM jev_decisions WHERE user_id = $1
 `
 
-// jev_decisions.item_id is ON DELETE SET NULL, so these rows would outlive
-// their items and then block DeleteUser.
 func (q *Queries) DeleteJevDecisionsForUser(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteJevDecisionsForUser, userID)
 	return err
@@ -147,8 +143,8 @@ const lockUserForDeletion = `-- name: LockUserForDeletion :one
 SELECT clerk_user_id FROM users WHERE id = $1 FOR UPDATE
 `
 
-// Account deletion. The handler runs every statement below in one transaction,
-// in file order. Only the tables whose user_id has no ON DELETE CASCADE need a
+// Account deletion. The handler runs these statements in one transaction.
+// Only the tables whose user_id has no ON DELETE CASCADE need a
 // statement; api_keys, device_links, push_devices, notifications, and
 // notification_deliveries go with the users row.
 // FOR UPDATE conflicts with the FOR KEY SHARE lock every insert referencing

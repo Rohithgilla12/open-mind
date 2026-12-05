@@ -65,9 +65,9 @@ function DeleteAccountForm({ afterDelete }: { afterDelete: () => Promise<void> }
         Delete account
       </h2>
       <p style={body}>
-        This permanently deletes every save, upload, highlight, Lens, and feed in your Mind, along
-        with your settings, API keys, and connected devices, and then removes your sign-in. It
-        happens immediately and cannot be undone.
+        This immediately and permanently deletes every save, upload, highlight, Lens, and feed in
+        your Mind, along with your settings, API keys, and connected devices. Your sign-in is
+        removed shortly after. This cannot be undone.
       </p>
       <p style={body}>
         Want a copy first?{" "}

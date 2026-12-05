@@ -1,5 +1,5 @@
--- Account deletion. The handler runs every statement below in one transaction,
--- in file order. Only the tables whose user_id has no ON DELETE CASCADE need a
+-- Account deletion. The handler runs these statements in one transaction.
+-- Only the tables whose user_id has no ON DELETE CASCADE need a
 -- statement; api_keys, device_links, push_devices, notifications, and
 -- notification_deliveries go with the users row.
 
@@ -12,8 +12,6 @@ SELECT clerk_user_id FROM users WHERE id = $1 FOR UPDATE;
 -- name: ListAssetIDsForUser :many
 SELECT id FROM assets WHERE user_id = $1;
 
--- jev_decisions.item_id is ON DELETE SET NULL, so these rows would outlive
--- their items and then block DeleteUser.
 -- name: DeleteJevDecisionsForUser :exec
 DELETE FROM jev_decisions WHERE user_id = $1;
 
@@ -29,8 +27,6 @@ DELETE FROM item_places WHERE user_id = $1;
 -- name: DeleteItemEmbeddingsForUser :exec
 DELETE FROM item_embeddings WHERE user_id = $1;
 
--- Includes standalone uploads whose item_id is NULL, which no item cascade
--- would reach.
 -- name: DeleteAssetsForUser :exec
 DELETE FROM assets WHERE user_id = $1;
 
