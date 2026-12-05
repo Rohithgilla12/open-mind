@@ -3,6 +3,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -45,6 +46,10 @@ type EnrichWorker struct {
 // itself succeeded, and a manual re-enrich re-offers the chance to enqueue.
 func (w *EnrichWorker) Work(ctx context.Context, job *river.Job[EnrichArgs]) error {
 	if err := w.Pipeline.Run(ctx, job.Args.UserID, job.Args.ItemID); err != nil {
+		if errors.Is(err, enrich.ErrItemNotFound) {
+			slog.Info("enrich: item no longer exists; skipping", "item_id", job.Args.ItemID)
+			return nil
+		}
 		// Only the final attempt notifies: intermediate retries are expected
 		// and invisible to the user. Successful enrichment stays silent by
 		// design — the item simply appearing in the Library is the success
@@ -97,8 +102,9 @@ const pollInterval = 30 * time.Minute
 // video) for the extract-places worker; reelExtractor is the optional
 // yt-dlp/ffmpeg extractor used to satisfy the video rung, and is nil when
 // deep media is unavailable (binaries not on PATH) or the ceiling doesn't
-// require it.
-func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefresher, kindleDeps KindleDeps, notifyDeps NotifyDeps, geocoder geo.Geocoder, reelMode reelmedia.Mode, reelExtractor *reelmedia.Extractor, workersOn bool) (*river.Client[pgx.Tx], error) {
+// require it. clerkSecretKey authenticates the delete_clerk_user worker
+// against Clerk's Backend API; it too is unused on the insert-only path.
+func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefresher, kindleDeps KindleDeps, notifyDeps NotifyDeps, geocoder geo.Geocoder, reelMode reelmedia.Mode, reelExtractor *reelmedia.Extractor, workersOn bool, clerkSecretKey string) (*river.Client[pgx.Tx], error) {
 	cfg := &river.Config{}
 	// scanWorker, enrichWorker, notifyScanWorker, and driftScanWorker are
 	// registered before the client exists (AddWorker needs a worker instance
@@ -135,6 +141,7 @@ func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefr
 		driftScanWorker = &ScanDriftScoresWorker{Store: p.Store, Jev: jevClient}
 		river.AddWorker(workers, driftScanWorker)
 		river.AddWorker(workers, &ScoreDriftWorker{Store: p.Store, Jev: jevClient})
+		river.AddWorker(workers, &DeleteClerkUserWorker{SecretKey: clerkSecretKey})
 		cfg.Workers = workers
 		cfg.Queues = map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 5},

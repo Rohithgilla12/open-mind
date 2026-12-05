@@ -26,8 +26,20 @@ jest.mock("../notifications", () => ({
 }));
 
 const mockUnregisterPushDevice = jest.fn();
+const mockDeleteAccount = jest.fn();
 jest.mock("../api", () => ({
   unregisterPushDevice: (...args: unknown[]) => mockUnregisterPushDevice(...args),
+  deleteAccount: (...args: unknown[]) => mockDeleteAccount(...args),
+}));
+
+const mockClearQueue = jest.fn();
+jest.mock("../capture-queue", () => ({
+  clearQueue: (...args: unknown[]) => mockClearQueue(...args),
+}));
+
+const mockDiscardSharedPending = jest.fn();
+jest.mock("../shared-pending", () => ({
+  discardSharedPending: (...args: unknown[]) => mockDiscardSharedPending(...args),
 }));
 
 import * as React from "react";
@@ -180,4 +192,55 @@ test("a failing release still lets save() complete", async () => {
   expect(mockPersistSettings).toHaveBeenCalledWith(OTHER_ACCOUNT_SETTINGS);
 
   consoleError.mockRestore();
+});
+
+describe("deleteAccount()", () => {
+  test.each(["deleted", "unauthorized"] as const)(
+    "a %s result wipes every local trace of the account without calling the server again",
+    async (kind) => {
+      mockDeleteAccount.mockResolvedValue({ kind });
+      mockGetStoredPushToken.mockResolvedValue("expo-token-1");
+
+      const { latest } = await renderHarness();
+      let result: unknown;
+      await TestRenderer.act(async () => {
+        result = await latest().deleteAccount();
+      });
+
+      expect(result).toEqual({ kind });
+      expect(mockDeleteAccount).toHaveBeenCalledWith(STORED_SETTINGS);
+      expect(mockUnregisterPushDevice).not.toHaveBeenCalled();
+      expect(mockSetStoredPushToken).toHaveBeenCalledWith(null);
+      expect(mockClearQueue).toHaveBeenCalledTimes(1);
+      expect(mockDiscardSharedPending).toHaveBeenCalledTimes(1);
+      // A drain still in flight moves parked shares into the queue, so the
+      // queue must be cleared after the parked shares are gone.
+      expect(mockDiscardSharedPending.mock.invocationCallOrder[0]).toBeLessThan(
+        mockClearQueue.mock.invocationCallOrder[0],
+      );
+      expect(mockClearSettings).toHaveBeenCalledTimes(1);
+      expect(latest().configured).toBe(false);
+    },
+  );
+
+  test.each([
+    { kind: "offline" },
+    { kind: "unavailable", message: "single-user instance" },
+    { kind: "failed", status: 500 },
+  ])("a $kind result changes nothing on the device", async (outcome) => {
+    mockDeleteAccount.mockResolvedValue(outcome);
+
+    const { latest } = await renderHarness();
+    let result: unknown;
+    await TestRenderer.act(async () => {
+      result = await latest().deleteAccount();
+    });
+
+    expect(result).toEqual(outcome);
+    expect(mockSetStoredPushToken).not.toHaveBeenCalled();
+    expect(mockClearQueue).not.toHaveBeenCalled();
+    expect(mockDiscardSharedPending).not.toHaveBeenCalled();
+    expect(mockClearSettings).not.toHaveBeenCalled();
+    expect(latest().configured).toBe(true);
+  });
 });

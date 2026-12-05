@@ -72,7 +72,7 @@ If you want real multi-user accounts (e.g. a small cloud instance you share with
 | `CLERK_ISSUER` | `api` | Clerk dashboard → **API keys** → **Frontend API URL** (looks like `https://your-app.clerk.accounts.dev`) |
 | `NEXT_PUBLIC_AUTH_MODE=clerk` | `web` | set explicitly (default is `token`) |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `web` | Clerk dashboard → **API keys** → **Publishable key** |
-| `CLERK_SECRET_KEY` | `web` | Clerk dashboard → **API keys** → **Secret key** — keep this out of git, same as any other secret in this file |
+| `CLERK_SECRET_KEY` | `web`, `api` | Clerk dashboard → **API keys** → **Secret key** — keep this out of git, same as any other secret in this file. The `api` uses it to delete a user's Clerk identity when they delete their account; without it on the `api`, deletion removes their data but leaves the sign-in (the API logs a warning at startup) |
 
 With `AUTH_MODE=clerk`, `/login` renders Clerk's hosted `<SignIn/>` instead of the token form, and the API verifies the Clerk session JWT (via JWKS, matched against `CLERK_ISSUER`) instead of comparing against `OPENMIND_TOKEN`. API keys and device-connect codes (see [API keys & connecting devices](#api-keys--connecting-devices)) work the same in both modes.
 
@@ -240,6 +240,12 @@ at its default (`false`) reproduces the standard distroless image byte-for-byte.
 ## Exporting your library
 
 A link to a full JSON export is on the web UI's home page (top-level nav). It calls `GET /api/export` (bearer-token or logged-in-cookie authenticated, scoped to your account) and returns every saved item as a JSON array, including each item's extracted text (`body`), title, tags, and metadata — so you always have a portable, lock-in-free copy of everything you've saved.
+
+## Deleting an account
+
+In multi-user (Clerk) mode, users delete their own account from **Settings → Delete account** in the web app or the mobile app, or with `DELETE /account` (`204`). In one transaction it removes every save, upload record, highlight, link, place, Lens, feed, setting, API key, push device, and notification the user owns, then the account row; uploaded files are unlinked from `ASSETS_DIR` after that commits. If `CLERK_SECRET_KEY` is set on the `api`, the same transaction queues a `delete_clerk_user` job that deletes the user's Clerk identity through Clerk's Backend API, retrying with backoff if Clerk is unreachable or rejects the request.
+
+Token mode refuses with `409`: the single auto-provisioned user is the whole instance. To wipe a single-user instance, remove its data on the server (for example `docker compose down -v`, which deletes the database and asset volumes).
 
 ## Feeds (RSS/Atom subscriptions)
 

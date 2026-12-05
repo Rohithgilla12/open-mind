@@ -113,7 +113,7 @@ export function Topbar({
             textDecoration: "none",
           }}
         >
-          Devices
+          Settings
         </Link>
 
         <a

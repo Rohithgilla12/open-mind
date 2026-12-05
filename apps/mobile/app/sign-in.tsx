@@ -1,7 +1,8 @@
-// Native Clerk sign-in — Google SSO or an email one-time code. Either path
-// ends the same way: mint a durable omk_ API key from the Clerk session,
-// sign the Clerk session back out (the app never keeps a live Clerk session;
-// the minted key is the only credential it stores), then persist it exactly
+// Native Clerk sign-in — Sign in with Apple (iOS), Google SSO, or an email
+// one-time code. Every path ends the same way: mint a durable omk_ API key
+// from the Clerk session, sign the Clerk session back out (the app never
+// keeps a live Clerk session; the minted key is the only credential it
+// stores), then persist it exactly
 // like a manual Settings save. By default the publishable key points at the
 // hosted instance's Clerk, so sign-in works out of the box; self-hosters on an
 // instance without Clerk build with an empty EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY
@@ -10,7 +11,14 @@
 // a publishable key is configured, so there's no ClerkProvider to violate the
 // Rules of Hooks against. Never log the Clerk token or the omk_ key.
 import type { EmailCodeFactor, SignInFirstFactor } from "@clerk/types";
-import { isClerkAPIResponseError, useAuth, useSignIn, useSSO } from "@clerk/clerk-expo";
+import {
+  isClerkAPIResponseError,
+  useAuth,
+  useSignIn,
+  useSignInWithApple,
+  useSSO,
+} from "@clerk/clerk-expo";
+import * as AppleAuthentication from "expo-apple-authentication";
 import * as AuthSession from "expo-auth-session";
 import { Link, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -37,7 +45,7 @@ import { colors, fonts, radius, spacing } from "@/lib/theme";
 // used for OAuth may not dismiss/resolve when control returns to the app.
 WebBrowser.maybeCompleteAuthSession();
 
-type Pending = "google" | "email-request" | "email-verify" | "connecting" | null;
+type Pending = "apple" | "google" | "email-request" | "email-verify" | "connecting" | null;
 
 const GENERIC_CONNECT_ERROR = "Couldn't finish sign-in — try again.";
 
@@ -94,7 +102,9 @@ function ClerkSignIn() {
   const { save } = useSettingsContext();
   const { getToken, signOut } = useAuth();
   const { startSSOFlow } = useSSO();
+  const { startAppleAuthenticationFlow } = useSignInWithApple();
   const signInState = useSignIn();
+  const appleAvailable = useAppleSignInAvailable();
 
   const [pending, setPending] = useState<Pending>(null);
   const [error, setError] = useState<string | null>(null);
@@ -148,6 +158,32 @@ function ClerkSignIn() {
     }
     router.replace("/");
     return true;
+  }
+
+  async function onApple() {
+    setError(null);
+    setPending("apple");
+    try {
+      const result = await startAppleAuthenticationFlow();
+      if (!result.createdSessionId) {
+        setPending(null);
+        return;
+      }
+      if (!result.setActive) {
+        setError(GENERIC_CONNECT_ERROR);
+        setPending(null);
+        return;
+      }
+      await result.setActive({ session: result.createdSessionId });
+      await connectAfterClerk();
+    } catch (err) {
+      if (isAppleCancel(err)) {
+        setPending(null);
+        return;
+      }
+      setError(withCause("Apple sign-in failed — try again.", err));
+      setPending(null);
+    }
   }
 
   async function onGoogle() {
@@ -258,6 +294,20 @@ function ClerkSignIn() {
 
   return (
     <>
+      {appleAvailable ? (
+        // The system sheet covers the screen while Apple's flow runs, so the
+        // button needs no spinner of its own; it only has to ignore taps.
+        <View style={busy && styles.busyApple}>
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+            cornerRadius={radius.button}
+            style={styles.appleButton}
+            onPress={onApple}
+          />
+        </View>
+      ) : null}
+
       <PressScale onPress={onGoogle} disabled={busy}>
         <View style={styles.primaryButton}>
           {pending === "google" ? (
@@ -336,6 +386,31 @@ function ClerkSignIn() {
   );
 }
 
+function isAppleCancel(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    (err as { code?: unknown }).code === "ERR_REQUEST_CANCELED"
+  );
+}
+
+// Apple's guidelines say to offer the button only where the device supports
+// it, which also keeps it off Android and web.
+function useAppleSignInAvailable(): boolean {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    let cancelled = false;
+    void AppleAuthentication.isAvailableAsync().then((ok) => {
+      if (!cancelled) setAvailable(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return available;
+}
+
 function ErrorMessage({ message }: { message: string | null }) {
   if (!message) return null;
   return <Text style={[styles.message, { color: colors.danger }]}>{message}</Text>;
@@ -373,6 +448,8 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   inputFocused: { borderColor: colors.cobalt, borderWidth: 1.5 },
+  appleButton: { height: 46 },
+  busyApple: { opacity: 0.5, pointerEvents: "none" },
   primaryButton: {
     backgroundColor: colors.cobalt,
     borderRadius: radius.button,

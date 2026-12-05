@@ -2,6 +2,7 @@ package jobs_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"testing"
@@ -64,13 +65,10 @@ func runEnrichWorker(t *testing.T, pipeline *enrich.Pipeline, userID, itemID uui
 func TestEnrichWorkerNotifiesOnTerminalFailure(t *testing.T) {
 	s := newEnrichLifecycleTestStore(t)
 	ctx := context.Background()
-	pipeline := &enrich.Pipeline{Store: s, AI: ai.NewNoop()}
+	pipeline := &enrich.Pipeline{Store: s, AI: failingSummariser{ai.NewNoop()}}
+	itemID := newLifecycleNote(t, s)
 
-	// An item id with no backing row makes Pipeline.Run fail deterministically
-	// at the GetItem load, without needing to fake out the extractor.
-	missingItemID := uuid.New()
-
-	err := runEnrichWorker(t, pipeline, enrichLifecycleTestUser, missingItemID, 3, 3)
+	err := runEnrichWorker(t, pipeline, enrichLifecycleTestUser, itemID, 3, 3)
 	if err == nil {
 		t.Fatal("Work err = nil, want the underlying pipeline error")
 	}
@@ -85,7 +83,7 @@ func TestEnrichWorkerNotifiesOnTerminalFailure(t *testing.T) {
 	if due[0].Category != "lifecycle" {
 		t.Errorf("category = %q, want lifecycle", due[0].Category)
 	}
-	wantKey := fmt.Sprintf("lifecycle:enrich-failed:%s", missingItemID)
+	wantKey := fmt.Sprintf("lifecycle:enrich-failed:%s", itemID)
 	if due[0].DedupeKey != wantKey {
 		t.Errorf("dedupe_key = %q, want %q", due[0].DedupeKey, wantKey)
 	}
@@ -97,11 +95,10 @@ func TestEnrichWorkerNotifiesOnTerminalFailure(t *testing.T) {
 func TestEnrichWorkerSilentOnIntermediateFailure(t *testing.T) {
 	s := newEnrichLifecycleTestStore(t)
 	ctx := context.Background()
-	pipeline := &enrich.Pipeline{Store: s, AI: ai.NewNoop()}
+	pipeline := &enrich.Pipeline{Store: s, AI: failingSummariser{ai.NewNoop()}}
+	itemID := newLifecycleNote(t, s)
 
-	missingItemID := uuid.New()
-
-	err := runEnrichWorker(t, pipeline, enrichLifecycleTestUser, missingItemID, 1, 3)
+	err := runEnrichWorker(t, pipeline, enrichLifecycleTestUser, itemID, 1, 3)
 	if err == nil {
 		t.Fatal("Work err = nil, want the underlying pipeline error")
 	}
@@ -113,6 +110,42 @@ func TestEnrichWorkerSilentOnIntermediateFailure(t *testing.T) {
 	if len(due) != 0 {
 		t.Fatalf("pending notifications = %d, want 0 (not the final attempt)", len(due))
 	}
+}
+
+// TestEnrichWorkerDoneWhenItemDeleted covers an enrichment still queued when
+// its item, or the whole account, is deleted: the job must finish rather than
+// retry, and must not tell the user to open an item that no longer exists.
+func TestEnrichWorkerDoneWhenItemDeleted(t *testing.T) {
+	s := newEnrichLifecycleTestStore(t)
+	ctx := context.Background()
+	pipeline := &enrich.Pipeline{Store: s, AI: ai.NewNoop()}
+
+	if err := runEnrichWorker(t, pipeline, enrichLifecycleTestUser, uuid.New(), 3, 3); err != nil {
+		t.Fatalf("Work on a missing item = %v, want nil so River stops retrying", err)
+	}
+
+	due, err := s.Queries.ListDueNotifications(ctx, enrichLifecycleTestUser)
+	if err != nil {
+		t.Fatalf("list due: %v", err)
+	}
+	if len(due) != 0 {
+		t.Fatalf("pending notifications = %d, want 0 for a deleted item", len(due))
+	}
+}
+
+type failingSummariser struct{ ai.Provider }
+
+func (failingSummariser) Summarise(context.Context, string, string) (string, error) {
+	return "", errors.New("provider down")
+}
+
+func newLifecycleNote(t *testing.T, s *store.Store) uuid.UUID {
+	t.Helper()
+	item, err := s.Queries.CreateItem(context.Background(), db.CreateItemParams{UserID: enrichLifecycleTestUser, Body: "a note to enrich"})
+	if err != nil {
+		t.Fatalf("create item: %v", err)
+	}
+	return item.ID
 }
 
 // TestEnrichWorkerSilentOnSuccess asserts that a successful enrichment never

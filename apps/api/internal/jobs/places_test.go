@@ -83,6 +83,13 @@ func TestExtractPlacesWorker(t *testing.T) {
 	s := newPlacesTestStore(t)
 	ctx := context.Background()
 
+	t.Run("a deleted item is done, not retried", func(t *testing.T) {
+		w := &jobs.ExtractPlacesWorker{Store: s, Provider: ai.NewFake(), Geocoder: &stubGeocoder{}}
+		if err := runPlacesWorker(t, w, placesTestUser, uuid.New()); err != nil {
+			t.Fatalf("Work on a missing item = %v, want nil so River stops retrying", err)
+		}
+	})
+
 	t.Run("extracts, geocodes, and is idempotent", func(t *testing.T) {
 		item := newPlacesTestItem(t, s, placesTestUser, "reel", "cafes in lisbon", "")
 		gc := &stubGeocoder{}
@@ -239,8 +246,17 @@ func TestExtractPlacesWorker(t *testing.T) {
 		}
 		item := newPlacesTestItem(t, s, otherUser, "reel", "cafes in lisbon", "")
 		w := &jobs.ExtractPlacesWorker{Store: s, Provider: ai.NewFake()}
-		if err := runPlacesWorker(t, w, placesTestUser, item.ID); err == nil {
-			t.Error("expected error loading another user's item")
+		if err := runPlacesWorker(t, w, placesTestUser, item.ID); err != nil {
+			t.Fatalf("Work: %v", err)
+		}
+		for _, uid := range []uuid.UUID{placesTestUser, otherUser} {
+			rows, err := s.Queries.ListItemPlaces(ctx, db.ListItemPlacesParams{UserID: uid, ItemID: item.ID})
+			if err != nil {
+				t.Fatalf("listing places: %v", err)
+			}
+			if len(rows) != 0 {
+				t.Errorf("job scoped to another user wrote %d places onto the item", len(rows))
+			}
 		}
 	})
 }

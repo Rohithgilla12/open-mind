@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy — Openmind" };
 // Rendered per-request so CONTACT_EMAIL is read from the runtime environment.
 export const dynamic = "force-dynamic";
 
-const updated = "2026-07-09";
+const updated = "2026-12-05";
 
 export default function PrivacyPage() {
   const contactEmail = process.env.CONTACT_EMAIL;
@@ -49,9 +49,30 @@ export default function PrivacyPage() {
           <strong>Device keys</strong> — when you connect the mobile app, browser extension,
           or desktop dock, each device gets its own key. We store a hash of the key, its
           name, and when it was last used; you can revoke any of them at any time from
-          Settings → Devices.
+          Settings.
         </li>
       </ul>
+
+      <h2 style={{ fontSize: 20, marginTop: 32 }}>What the mobile app sends</h2>
+      <ul>
+        <li>
+          <strong>What you save</strong> — the links, notes, and photos you share to Openmind or
+          add in the app.
+        </li>
+        <li>
+          <strong>Your e-mail address</strong> — through sign-in, as described above.
+        </li>
+        <li>
+          <strong>A push token, only if you turn notifications on</strong> — an Expo push token
+          identifying this device, so we can send it notifications. Notifications are delivered
+          through Expo&apos;s push service, which receives each notification&apos;s title and
+          text. Turning notifications off in Settings removes the token.
+        </li>
+      </ul>
+      <p>
+        The app can use your location to centre the Places map on you. Your location is used on
+        the device only and is never sent to Openmind.
+      </p>
 
       <h2 style={{ fontSize: 20, marginTop: 32 }}>How saved content is processed</h2>
       <p>
@@ -65,11 +86,17 @@ export default function PrivacyPage() {
       <ul>
         <li>Export everything you&apos;ve saved as JSON at any time from the app.</li>
         <li>Delete any item permanently; deleting an item also removes its links and files.</li>
-        <li>
-          To delete your entire account and library, contact the operator (below) — removal is
-          permanent and complete.
-        </li>
+        <li>Delete your entire account yourself, as described below.</li>
       </ul>
+
+      <h2 style={{ fontSize: 20, marginTop: 32 }}>Deleting your account</h2>
+      <p>
+        Go to <strong>Settings → Delete account</strong> in the web app or in the iOS or Android
+        app. Deletion is immediate and permanent: every save, upload, highlight, Lens, and feed is
+        removed, along with your settings, device keys, and push tokens. Your sign-in identity is
+        then removed from Clerk, our authentication provider, moments later. There is no undo, so
+        export your library first if you want a copy.
+      </p>
 
       <h2 style={{ fontSize: 20, marginTop: 32 }}>Cookies</h2>
       <p>

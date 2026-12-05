@@ -72,6 +72,20 @@ export function drainSharedPending(): Promise<number> {
   return draining;
 }
 
+/** Discard every share the extension parked offline, without saving any. */
+export async function discardSharedPending(): Promise<void> {
+  if (draining) await draining.catch(() => undefined);
+  extensionStorage()?.set(MANIFEST_KEY, undefined);
+  const container = containerDir();
+  if (!container) return;
+  try {
+    const dir = new Directory(container, CONTAINER_SUBDIR);
+    if (dir.exists) dir.delete();
+  } catch (err) {
+    console.warn("[shared-pending] could not delete parked share files", err);
+  }
+}
+
 async function doDrain(): Promise<number> {
   const storage = extensionStorage();
   if (!storage) return 0;

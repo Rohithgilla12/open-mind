@@ -675,6 +675,16 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Account" }
+    delete:
+      operationId: deleteAccount
+      description: "Permanently delete the calling account: every save, upload, highlight, link, place, Lens, feed, setting, API key, and push device, then the account itself. Irreversible. In multi-user (Clerk) mode the sign-in identity is also removed from the auth provider, asynchronously. Single-user (token mode) instances refuse with 409, since deleting their only account would leave the instance unusable."
+      responses:
+        "204": { description: account and all its data deleted }
+        "409":
+          description: single-user instance; account deletion is not available
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
   /settings:
     get:
       operationId: getSettings
@@ -746,6 +756,12 @@ components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
   schemas:
+    ErrorResponse:
+      type: object
+      description: "The body every error response carries."
+      required: [error]
+      properties:
+        error: { type: string, description: "Human-readable message, safe to show as-is." }
     CreateItemRequest:
       type: object
       description: "Exactly one of url or note must be provided."

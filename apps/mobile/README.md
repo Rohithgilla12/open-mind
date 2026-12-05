@@ -24,7 +24,8 @@ The app supports two authentication methods:
 ### Clerk sign-in (recommended for cloud instances)
 
 If your Openmind instance uses Clerk, users can sign in directly from the app with
-**Continue with Google** (OAuth) or **email authentication code**. After successful
+**Sign in with Apple** (iOS only, native sheet), **Continue with Google** (OAuth),
+or an **email authentication code**. After successful
 authentication, the app exchanges the Clerk JWT for a long-lived device API key
 (prefixed `omk_`), stores it securely in the device keychain, and signs out of Clerk
 — subsequent requests use the device key.
@@ -35,9 +36,31 @@ authentication, the app exchanges the Clerk JWT for a long-lived device API key
    cloud instance).
 2. Create a new **Native** application: **Applications** → **+ Create application**,
    select **Native**.
-3. Enable the **Google** social connection under **Social Connections**.
+3. Enable the **Google** and **Apple** social connections under **Social
+   Connections**.
 4. In the application's OAuth redirect settings, add: `openmind://`
-5. Copy your **Publishable Key**.
+5. Under **Native applications**, add the iOS app with your Apple team ID and
+   bundle ID (`7D2V3RM56T` and `fun.gilla.openmind` for the hosted build).
+   Sign in with Apple exchanges the native Apple identity token with Clerk, and
+   Clerk rejects tokens from an app it doesn't know.
+6. Copy your **Publishable Key**.
+
+Sign in with Apple uses `expo-apple-authentication` through Clerk's
+`useSignInWithApple`. The `com.apple.developer.applesignin` entitlement comes
+from `ios.usesAppleSignIn` plus the plugin in `app.json`, so a build with a
+different bundle ID needs the capability enabled on that App ID too. The button
+only renders on iOS devices that report support; Android keeps Google and email.
+
+### Deleting an account
+
+**Settings → Delete account** (shown only while connected) asks twice, then
+calls `DELETE /api/account`. On success (204), or when the token is already
+dead (401), the app wipes everything it holds for the account: the keychain
+settings and their App Group mirror, the stored push token, the offline capture
+queue with its image files, and any shares the iOS extension parked offline.
+It then clears the in-memory library cache and returns to sign-in. A 409 means
+the instance is single-user and can't delete its only account; the app shows
+the server's message. Offline, nothing on the device changes.
 
 **Defaults:** out of the box the app targets the hosted instance
 (`https://openmind.gilla.fun`) and its Clerk, so a plain build has working
@@ -190,5 +213,16 @@ target is a preview surface only — ship the native app for real use.
 ```bash
 cd apps/mobile
 ./node_modules/.bin/tsc --noEmit           # types
+npm test                                   # jest
 ./node_modules/.bin/expo config --json > /dev/null   # app config resolves
+./node_modules/.bin/expo install --check   # no SDK 57 version skew
 ```
+
+## App Store
+
+The iOS build is iPhone-only (`ios.supportsTablet: false`) and declares its
+privacy manifest in `ios.privacyManifests`; the share extension carries its own
+in `targets/share/PrivacyInfo.xcprivacy`. Purpose strings for capabilities the
+app never uses (microphone, Face ID, motion, always-on location) are switched
+off through each plugin's options. Listing copy, review notes, and the privacy
+label answers live in `docs/20261205-app-store-listing.md`.

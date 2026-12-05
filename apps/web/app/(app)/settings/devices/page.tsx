@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { tokens } from "@openmind/ui";
+import { DeleteAccount } from "../../../../components/DeleteAccount";
 import { DevicesKeys } from "../../../../components/DevicesKeys";
 
 const { color } = tokens;
@@ -25,14 +26,15 @@ export default function DevicesPage() {
           className="serif"
           style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-.02em", margin: "10px 0 4px", color: color.ink }}
         >
-          Devices &amp; keys
+          Settings
         </h1>
         <p className="meta" style={{ textTransform: "none", letterSpacing: ".02em", color: color.inkFaintAlt }}>
-          Link new devices and manage the API keys that can act on your behalf.
+          Link devices, manage API keys, notifications, and Send to Kindle, or delete your account.
         </p>
       </div>
       <div style={{ padding: "26px 28px 40px" }}>
         <DevicesKeys />
+        <DeleteAccount />
       </div>
     </>
   );

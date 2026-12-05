@@ -573,7 +573,8 @@ export interface paths {
         get: operations["getAccount"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** @description Permanently delete the calling account: every save, upload, highlight, link, place, Lens, feed, setting, API key, and push device, then the account itself. Irreversible. In multi-user (Clerk) mode the sign-in identity is also removed from the auth provider, asynchronously. Single-user (token mode) instances refuse with 409, since deleting their only account would leave the instance unusable. */
+        delete: operations["deleteAccount"];
         options?: never;
         head?: never;
         patch?: never;
@@ -652,6 +653,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description The body every error response carries. */
+        ErrorResponse: {
+            /** @description Human-readable message, safe to show as-is. */
+            error: string;
+        };
         /** @description Exactly one of url or note must be provided. */
         CreateItemRequest: {
             /** Format: uri */
@@ -2329,6 +2335,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description account and all its data deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description single-user instance; account deletion is not available */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

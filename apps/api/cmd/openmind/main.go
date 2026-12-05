@@ -199,21 +199,21 @@ func run(ctx context.Context, args []string) error {
 
 	switch cmd {
 	case "serve":
-		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, false)
+		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, false, authCfg.ClerkSecretKey)
 		if err != nil {
 			return err
 		}
 		feedSvc.River = client
 		return serveHTTP(ctx, s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleConfigFromDeps(kindleDeps), trustedProxies, jevClient)
 	case "work":
-		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, true)
+		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, true, authCfg.ClerkSecretKey)
 		if err != nil {
 			return err
 		}
 		feedSvc.River = client
 		return work(ctx, client)
 	case "all":
-		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, true)
+		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, true, authCfg.ClerkSecretKey)
 		if err != nil {
 			return err
 		}
@@ -223,7 +223,7 @@ func run(ctx context.Context, args []string) error {
 		if err := checkStdioAuthMode(); err != nil {
 			return err
 		}
-		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, false)
+		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, false, authCfg.ClerkSecretKey)
 		if err != nil {
 			return err
 		}
@@ -332,7 +332,7 @@ func kindleConfigFromDeps(d jobs.KindleDeps) api.KindleConfig {
 }
 
 // authConfigFromEnv builds the API's AuthConfig from AUTH_MODE, OPENMIND_TOKEN,
-// and CLERK_ISSUER. AUTH_MODE defaults to "token". In clerk mode, CLERK_ISSUER
+// CLERK_ISSUER, and CLERK_SECRET_KEY. AUTH_MODE defaults to "token". In clerk mode, CLERK_ISSUER
 // is required — its absence is a startup error rather than a silent
 // fallback, since starting an unauthenticated exchange server by accident
 // would be worse than failing fast. In token mode with no OPENMIND_TOKEN set,
@@ -349,7 +349,11 @@ func authConfigFromEnv() (api.AuthConfig, error) {
 		if issuer == "" {
 			return api.AuthConfig{}, fmt.Errorf("AUTH_MODE=clerk requires CLERK_ISSUER to be set")
 		}
-		return api.AuthConfig{Mode: api.AuthModeClerk, Verifier: auth.NewJWTVerifier(issuer)}, nil
+		secret := os.Getenv("CLERK_SECRET_KEY")
+		if secret == "" {
+			slog.Warn("CLERK_SECRET_KEY is not set — account deletion will remove a user's data but not their Clerk sign-in identity")
+		}
+		return api.AuthConfig{Mode: api.AuthModeClerk, Verifier: auth.NewJWTVerifier(issuer), ClerkSecretKey: secret}, nil
 	case api.AuthModeToken:
 		token := os.Getenv("OPENMIND_TOKEN")
 		if token == "" {

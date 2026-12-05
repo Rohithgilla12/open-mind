@@ -181,6 +181,14 @@ export async function removeQueued(id: string): Promise<void> {
   });
 }
 
+/** Drop every queued capture and its backing file. */
+export async function clearQueue(): Promise<void> {
+  return withQueueLock(async () => {
+    for (const entry of await readQueue()) cleanupAsset(entry);
+    await writeQueue([]);
+  });
+}
+
 /** Client errors that will never succeed on retry — drop and keep flushing. */
 function isPermanentFailure(status: number): boolean {
   return status >= 400 && status < 500 && status !== 401 && status !== 429;
