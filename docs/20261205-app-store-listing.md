@@ -180,10 +180,51 @@ iPhone only, so no iPad set is needed (`ios.supportsTablet` is false).
 | 6.9" | 1320 × 2868 (1290 × 2796 also accepted) | Yes, minimum one, up to ten |
 | 6.5" | 1284 × 2778 or 1242 × 2688 | Optional; App Store Connect scales the 6.9" set down when omitted |
 
-Capture from the iPhone 17 Pro Max simulator (1320 × 2868) against the
-seeded demo account, never a real library. Suggested order: Library,
-item detail, share sheet card over Safari, Capture, Desk, search by
-colour, places map.
+Captured from the iPhone 18 Pro Max simulator (exactly 1320 × 2868)
+against the seeded demo account, never a real library, then framed with
+one caption at 1320 × 2868. The demo content is public domain, so the
+screenshots carry no third-party rights.
+
+Rules from Apple's
+[App Store asset best practices](https://developer.apple.com/app-store/asset-best-practices/)
+that shape the set:
+
+- **Show the real app, current UI.** Shoot only after enrichment runs, so
+  cards show AI titles, tags, and summaries, never "ENRICHING…".
+- **Lead with the best features.** The first three appear in search
+  results, so they carry the pitch: Library, share sheet, colour filter.
+- **One short caption that adds to the picture**, not a sentence that
+  describes it. No second line.
+- **No URLs, pricing, copyright symbols, or other platforms' logos or
+  names.** So: no "Send to Kindle" pill (it shows only on items with a
+  URL, so the detail shot uses a note); no Wikipedia, GitHub, or
+  Gutenberg cards in view, not even a domain on a card edge; share from
+  Photos rather than a third-party web page in Safari.
+- **4+ content**, a clear focal point kept away from the edges.
+- **Check in App Store Connect's preview** before submitting.
+
+| # | Screen | Caption |
+|---|---|---|
+| 1 | Library | A home for everything you notice. |
+| 2 | Share sheet over Photos, Openmind selected | Save it without leaving. |
+| 3 | Library filtered by a palette colour | Remember the blue one? |
+| 4 | Search for "landscape" finding two paintings by meaning | Find it by a fragment. |
+| 5 | Note detail: AI title, summary, tags | Every save, kept whole. |
+| 6 | Desk with Earthrise, the wave, and two notes | Keep this week close. |
+| 7 | Capture with a typed note, keyboard hidden | Catch it before it goes. |
+
+There is no places shot: place extraction runs only on social-video saves,
+and the demo account has none.
+
+The framed set (2026-12-05) lives outside the repo: `app-store-6.9/`
+(1320 × 2868), `play/` (1080 × 1920), `play-feature-graphic.png`
+(1024 × 500), the raw captures in `raw/`, and `make-frames.py`, which
+re-renders the frames from the raw captures with headless Chrome. Retake
+the raws, not the frames, when the UI changes.
+
+Not done yet: an app preview video (optional, up to three) and a layered
+Liquid Glass icon from Icon Composer (recommended, not required; the
+current icon is a flat 1024 PNG).
 
 ---
 
@@ -272,21 +313,41 @@ so submissions go through the API key only.
 - [ ] Create the App Store Connect app record: name above, bundle ID
       `fun.gilla.openmind`, SKU of your choice, primary language
       English (UK).
-- [ ] In the Clerk dashboard for `clerk.openmind.gilla.fun`, enable the
-      **Apple** social connection, and under Native applications add the
-      iOS app with team ID `7D2V3RM56T` and bundle ID `fun.gilla.openmind`.
-      Without this, the Apple button fails at the token exchange.
-- [ ] Set `CLERK_SECRET_KEY` on the production server so the
-      `DELETE /api/account` endpoint can delete the Clerk user as well as
-      the data (check the server PR for the exact variable it reads).
-- [ ] Create the demo account, seed it with sample saves (articles, a
-      quote, a photo, a note, a couple of places), mint an `omk_` key
-      from web Settings → Devices, and paste it into the review notes in
-      App Store Connect only.
-- [ ] Update `/privacy` to say accounts can be deleted from the app
-      (it still says to contact the operator) and to mention that Apple
-      and Google may share your name. Set `CONTACT_EMAIL` in production.
-- [ ] Take the 6.9" screenshots from the seeded demo account.
+- [x] Clerk production: the Native API is on, and the iOS app
+      (`7D2V3RM56T` / `fun.gilla.openmind`) and Android app are registered
+      under Native applications. The Apple connection carries `bundle_id`.
+- [ ] Clerk production: turn the **Apple** connection on. It is off on
+      purpose. With no Apple Services ID, enabling it puts an Apple button
+      on the web sign-in and on the hosted sign-up page that ends at
+      Apple's "Invalid OAuth Client Request" (checked 2026-12-05). In the
+      Apple Developer portal, create a Services ID (return URL
+      `https://clerk.openmind.gilla.fun/v1/oauth_callback`) and a Sign in
+      with Apple key (.p8, into 1Password). Then run
+      `clerk config patch --instance prod` with `connection_oauth_apple`
+      set to `enabled: true`, `client_id`, `client_secret` (the .p8
+      contents), `key_id`, and `team_id` `7D2V3RM56T`. Do this before the
+      iOS build goes to review, or the app's Apple button fails at the
+      token exchange.
+- [x] `CLERK_SECRET_KEY` reaches the api container in production
+      (deployed 2026-12-05), so `DELETE /api/account` removes the Clerk
+      user as well as the data.
+- [x] Demo account `appreview@gilla.fun` exists in production, seeded
+      with 20 public-domain saves: paintings from The Met's Open Access
+      collection, NASA's Earthrise, quotes from Seneca, Marcus Aurelius,
+      Montaigne, and Emerson, notes, and Project Gutenberg links. Its
+      `omk_` key is named "App Review" in web Settings. The key goes into
+      App Store Connect only; it is not in this repo. The account was
+      made through Clerk's backend API, so sign in as it with the key,
+      not an email code.
+- [x] `/privacy` covers in-app deletion and Apple/Google names
+      (deployed 2026-12-05).
+- [ ] Enrichment works in production. Since 2026-11-14 every
+      `enrich_item` job fails with Gemini `402 prepayment credits
+      depleted`. The demo account was enriched on 2026-12-05 through a
+      temporary stopgap (see `TODO.md`), so the reviewer sees finished
+      cards, but production is back on `noop`: anything the reviewer
+      saves stays without a summary or tags until Gemini is topped up.
+- [ ] Upload the 6.9" screenshots from the screenshot set.
 - [ ] Fill the App Privacy questionnaire exactly as above, and the age
       rating questionnaire.
 - [ ] Create an App Store Connect API key (Users and Access →

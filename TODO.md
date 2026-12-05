@@ -48,17 +48,42 @@
   in Notion ("Openmind — Chrome Web Store submission & update playbook");
   listing copy and permission justifications in
   `docs/20260731-chrome-web-store-listing.md`.
-- iOS App Store submission (v1.0.0). Code is ready on `feat/app-store-readiness`:
-  account deletion (API, web, and mobile), Sign in with Apple, unused purpose
-  strings removed, privacy manifests for the app and the share extension,
-  iPhone-only. **Order matters.** Deploy the API before the app goes to review,
-  because the 1.0.0 Delete account button calls `DELETE /api/account`, which
-  returns 404 on today's production. Set `CLERK_SECRET_KEY` on the **api**
-  container too. Without it, deletion removes the data but keeps the Clerk
-  identity. Remaining human-only steps are listed at the end of
-  `docs/20261205-app-store-listing.md`: the Clerk Apple connection and native
-  app, the ASC record, the demo account and key, screenshots, the nutrition
-  label, and an ASC API key for `eas submit`.
+- **Production enrichment is down: Gemini credits are exhausted.** Since
+  2026-11-14 every `enrich_item` job fails with `402 Your prepayment credits are
+  depleted`; at 2026-12-05 87 jobs were discarded (25 attempts used) and 287
+  were retrying. Saves still land (capture is unaffected) but stay `pending`
+  with no title, summary, tags, embedding, or places. Fix: top up the Gemini
+  project in AI Studio. A second provider in `AI_PROVIDERS` is not a drop-in
+  fix: it needs `OPENAI_EMBED_MODEL` set to a 768-dimension model, and its
+  vectors would share `item_embeddings.embedding` with Gemini's, with no
+  record of which model wrote each row, so `SearchVector` would rank across
+  two vector spaces. Keep one embedding model, or tag vectors by model,
+  filter on it, and backfill. A 402 should also fail over like a 429 does,
+  and nothing alerted on three weeks of failures.
+  - 2026-12-05 stopgap, now torn down: a box-only OpenAI-compatible shim over
+    the owner's `agy` (Antigravity) sign-in ran as `AI_PROVIDERS=openai`,
+    capped at a 15% weekly-quota floor. It enriched the App Review demo
+    account and 232 of the 401 backlog jobs before the floor stopped it.
+    Text only: no embeddings, and images were described from the filename.
+  - State now: the box `.env` ends with `AI_PROVIDERS=noop`, which overrides
+    `AI_PROVIDER=gemini`. **Delete that line after topping up** and recreate
+    the api. 160 `enrich_item` jobs are `retryable` (max_attempts raised to
+    35 so none is discarded with a failure notification); they retry on
+    River's backoff over the next days under whatever provider is set. Items
+    that ran under the shim have no embedding, so re-enrich them once Gemini
+    is back if vector search matters for them.
+- iOS App Store submission (v1.0.0). Code merged (PR #75) and deployed
+  2026-12-05. The app crashed at launch on iOS 27 when built with Xcode 27
+  (no UIScene lifecycle); `expo-build-properties` `ios.enableSceneSupport` fixes
+  it. Ship no build without that fix, or every iOS 27 reviewer sees a crash. The demo account is seeded and its key minted. Remaining
+  human-only steps are at the end of `docs/20261205-app-store-listing.md`:
+  fix enrichment (above), the Clerk Apple connection and native app, the ASC
+  record, uploading the screenshots, the nutrition label, and an ASC API key
+  for `eas submit`.
+- Google Play submission (v1.0.0). Listing copy, Data safety, and content
+  rating answers are in `docs/20261205-play-store-listing.md`; its checklist
+  covers the AAB build, Play App Signing SHA-1 for Maps, the photo permission
+  check, and the closed-testing requirement for new accounts.
 
 ## Decided — don't re-raise
 - **Mobile and dock keep hard-defaulting to the hosted instance**
@@ -72,6 +97,12 @@
 - (see Issues)
 
 ## Later
+- On the Expo SDK 58 upgrade, drop `ios.enableSceneSupport` from
+  `apps/mobile/app.json`; the SDK 58 template adopts the scene lifecycle itself.
+- JIT Clerk user provisioning races: two concurrent first requests both
+  insert, and the loser gets a 401 from `resolveClerkJWT` on
+  `users_clerk_user_id_key` (seen 2026-12-05 on a new account's first page
+  load). Make `CreateUserFromClerk` an `ON CONFLICT (clerk_user_id)` upsert.
 - App Store follow-ups (from the 2026-12-05 readiness work):
   - The share extension still declares `TARGETED_DEVICE_FAMILY = "1,2"`.
     `@bacons/apple-targets` hard-codes it for share targets. If App Store
@@ -233,6 +264,15 @@
   seam) only if the per-page seam proves annoying against a real 50-card page.
 
 ## Done (recent)
+- **Deployed to prod 2026-12-05 — App Store readiness (PR #75) and Jev Phases
+  2 to 4 (PRs #72 to #74).** api rebuilt first (migrations 0024 to 0026 ran on
+  boot), then web, then `cloudflared` restarted. The first web build failed
+  and an identical rerun passed, so it was transient (likely the build-time
+  Google Fonts fetch). Verified: public routes 200, app routes 307, `/privacy`
+  shows the deletion section, the api binary contains `delete_clerk_user`
+  (negative control 0), and the api container sees `CLERK_SECRET_KEY`.
+  Startup logged a `users_clerk_user_id_key` duplicate on a new user's first
+  two parallel requests; JIT provisioning races (see Later).
 - **Jev Phase 0 client (2026-09-22, PR #70).** Hand-rolled
   `apps/api/internal/jev`: `POST /v1/systemone`, question set and provisional
   thresholds in `questions.go`. Not wired into ingest, search, or Drift. Saves
