@@ -173,12 +173,15 @@ App Store Connect will not ask on each build.
 
 ## Screenshots
 
-iPhone only, so no iPad set is needed (`ios.supportsTablet` is false).
+iPhone only, so no iPad set is needed (`ios.supportsTablet` is false). Sizes are from
+Apple's [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
+(checked 2026-12-07). iPhone Duo screenshots become required from April 2027
+for builds on the iOS 27.1 SDK or later.
 
 | Display | Size (portrait) | Required |
 |---|---|---|
-| 6.9" | 1320 × 2868 (1290 × 2796 also accepted) | Yes, minimum one, up to ten |
-| 6.5" | 1284 × 2778 or 1242 × 2688 | Optional; App Store Connect scales the 6.9" set down when omitted |
+| 6.3" (Dynamic Island, medium) | 1206 × 2622 or 1179 × 2556 | Yes, minimum one, up to ten |
+| 6.9" (Dynamic Island, large) | 1320 × 2868 (1290 × 2796 also accepted) | Optional; upload it so Pro Max phones get full resolution |
 
 Captured from the iPhone 18 Pro Max simulator (exactly 1320 × 2868)
 against the seeded demo account, never a real library, then framed with
@@ -217,7 +220,8 @@ There is no places shot: place extraction runs only on social-video saves,
 and the demo account has none.
 
 The framed set (2026-12-05) lives outside the repo: `app-store-6.9/`
-(1320 × 2868), `play/` (1080 × 1920), `play-feature-graphic.png`
+(1320 × 2868), `app-store-6.3/` (1206 × 2622, scaled
+from the 6.9" frames), `play/` (1080 × 1920), `play-feature-graphic.png`
 (1024 × 500), the raw captures in `raw/`, and `make-frames.py`, which
 re-renders the frames from the raw captures with headless Chrome. Retake
 the raws, not the frames, when the UI changes.
@@ -242,7 +246,7 @@ use the demo account instead, which is seeded with sample saves:
 
 1. On the sign-in screen, tap "Connect a different instance or enter a
    code" at the bottom.
-2. Instance URL: https://openmind.gilla.fun
+2. Leave Instance URL as https://openmind.gilla.fun (it is filled in).
 3. Paste this key into the API TOKEN field:
    <OMK_DEMO_KEY_PLACEHOLDER>
 4. Tap "Validate & save", then open the Library tab.
@@ -347,7 +351,8 @@ so submissions go through the API key only.
       temporary stopgap (see `TODO.md`), so the reviewer sees finished
       cards, but production is back on `noop`: anything the reviewer
       saves stays without a summary or tags until Gemini is topped up.
-- [ ] Upload the 6.9" screenshots from the screenshot set.
+- [ ] Upload `app-store-6.3/` to the required 6.3" slot and `app-store-6.9/`
+      to the 6.9" slot.
 - [ ] Fill the App Privacy questionnaire exactly as above, and the age
       rating questionnaire.
 - [ ] Create an App Store Connect API key (Users and Access →

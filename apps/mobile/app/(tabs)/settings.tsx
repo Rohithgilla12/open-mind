@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PressScale } from "@/components/PressScale";
 import { checkToken, claimDeviceCode, registerPushDevice, unregisterPushDevice } from "@/lib/api";
+import { defaultInstanceUrl } from "@/lib/clerk";
 import { getStoredPushToken, registerForPushAsync, setStoredPushToken } from "@/lib/notifications";
 import { useSettingsContext } from "@/lib/settings-context";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
@@ -49,7 +50,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { settings, save, signOut, deleteAccount } = useSettingsContext();
-  const [instanceUrl, setInstanceUrl] = useState("");
+  const [instanceUrl, setInstanceUrl] = useState(defaultInstanceUrl);
   const [token, setToken] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [code, setCode] = useState("");
