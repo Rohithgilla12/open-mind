@@ -52,8 +52,10 @@
   exhausted.** Since 2026-11-14 Gemini answers every call with `402 Your
   prepayment credits are depleted`. On 2026-12-07 the box went back to
   `AI_PROVIDERS=openai` against `~/agy-shim/agy-shim.py`, an OpenAI-compatible
-  shim over the owner's `agy` (Antigravity) sign-in, and the backlog is
-  draining through it.
+  shim over the owner's `agy` (Antigravity) sign-in. The backlog of 123
+  pending saves cleared the same day; the shim runs with `AGY_CONCURRENCY=5`
+  to match River's five default-queue workers, so no call waits past the
+  api's 30 s client timeout.
   - **Limits.** Text only: the shim serves no embeddings, so items enriched
     this way are missing from vector search, and images are described from the
     filename. It stops at 15% weekly or 10% five-hour quota left and answers
