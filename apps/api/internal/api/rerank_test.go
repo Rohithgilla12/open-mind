@@ -28,7 +28,7 @@ func newSrvWithJev(t *testing.T, s *store.Store, rc *river.Client[pgx.Tx], jevCl
 	}
 	feedSvc := feeds.NewService(s)
 	feedSvc.River = rc
-	return api.NewServer(s, rc, ai.NewNoop(), api.AuthConfig{Mode: api.AuthModeToken}, as, 10<<20, feedSvc, api.KindleConfig{}, nil, jevClient)
+	return api.NewServer(s, rc, ai.NewNoop(), api.AuthConfig{Mode: api.AuthModeToken}, as, 10<<20, feedSvc, api.KindleConfig{}, nil, jevClient, 0)
 }
 
 func enableAIAssisted(t *testing.T, s *store.Store) {

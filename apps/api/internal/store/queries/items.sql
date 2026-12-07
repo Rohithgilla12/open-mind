@@ -119,6 +119,10 @@ SET last_drifted_at = now(),
     updated_at = now()
 WHERE user_id = $1 AND id = $2;
 
+-- name: OldestPendingItemAgeSeconds :one
+-- Cross-tenant by design: an operator health aggregate for /healthz that returns no user data.
+SELECT COALESCE(EXTRACT(EPOCH FROM now() - min(created_at)), 0)::bigint FROM items WHERE status = 'pending';
+
 -- name: SetItemStatus :exec
 UPDATE items SET status = $3, updated_at = now() WHERE user_id = $1 AND id = $2;
 

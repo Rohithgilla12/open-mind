@@ -18,6 +18,12 @@ const (
 	BearerAuthScopes = "bearerAuth.Scopes"
 )
 
+// Defines values for HealthStatus.
+const (
+	Degraded HealthStatus = "degraded"
+	Ok       HealthStatus = "ok"
+)
+
 // Defines values for ItemCardType.
 const (
 	ItemCardTypeArticle ItemCardType = "article"
@@ -294,6 +300,15 @@ type DriftResponse struct {
 	Total int `json:"total"`
 }
 
+// EnrichmentHealth Server-wide enrichment backlog signal. Carries no counts and no per-user data.
+type EnrichmentHealth struct {
+	// OldestPendingSeconds Age of the oldest item still awaiting enrichment; 0 when none are pending.
+	OldestPendingSeconds int64 `json:"oldestPendingSeconds"`
+
+	// Stale True when oldestPendingSeconds exceeds ENRICH_STALE_AFTER.
+	Stale bool `json:"stale"`
+}
+
 // ErrorResponse The body every error response carries.
 type ErrorResponse struct {
 	// Error Human-readable message, safe to show as-is.
@@ -314,6 +329,16 @@ type Feed struct {
 	Title      string `json:"title"`
 	Url        string `json:"url"`
 }
+
+// Health defines model for Health.
+type Health struct {
+	// Enrichment Server-wide enrichment backlog signal. Carries no counts and no per-user data.
+	Enrichment *EnrichmentHealth `json:"enrichment,omitempty"`
+	Status     HealthStatus      `json:"status"`
+}
+
+// HealthStatus defines model for Health.Status.
+type HealthStatus string
 
 // Highlight defines model for Highlight.
 type Highlight struct {

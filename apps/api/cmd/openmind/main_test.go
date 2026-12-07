@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/rohithgilla12/openmind/api/internal/mailer"
 	"github.com/rohithgilla12/openmind/api/internal/notify"
@@ -20,6 +21,28 @@ func TestStdioRefusesClerkMode(t *testing.T) {
 	}
 	if err.Error() != "stdio transport is single-user only — use the HTTP transport at /mcp with a device key" {
 		t.Fatalf("message = %q", err.Error())
+	}
+}
+
+func TestEnrichStaleAfterFromEnv(t *testing.T) {
+	tests := []struct {
+		value string
+		want  time.Duration
+	}{
+		{"", 6 * time.Hour},
+		{"90m", 90 * time.Minute},
+		{"24h", 24 * time.Hour},
+		{"six hours", 6 * time.Hour},
+		{"0s", 6 * time.Hour},
+		{"-1h", 6 * time.Hour},
+	}
+	for _, tt := range tests {
+		t.Run(tt.value, func(t *testing.T) {
+			t.Setenv("ENRICH_STALE_AFTER", tt.value)
+			if got := enrichStaleAfterFromEnv(); got != tt.want {
+				t.Errorf("enrichStaleAfterFromEnv() = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }
 

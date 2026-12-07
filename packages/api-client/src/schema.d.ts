@@ -658,6 +658,21 @@ export interface components {
             /** @description Human-readable message, safe to show as-is. */
             error: string;
         };
+        Health: {
+            /** @enum {string} */
+            status: "ok" | "degraded";
+            enrichment?: components["schemas"]["EnrichmentHealth"];
+        };
+        /** @description Server-wide enrichment backlog signal. Carries no counts and no per-user data. */
+        EnrichmentHealth: {
+            /**
+             * Format: int64
+             * @description Age of the oldest item still awaiting enrichment; 0 when none are pending.
+             */
+            oldestPendingSeconds: number;
+            /** @description True when oldestPendingSeconds exceeds ENRICH_STALE_AFTER. */
+            stale: boolean;
+        };
         /** @description Exactly one of url or note must be provided. */
         CreateItemRequest: {
             /** Format: uri */
@@ -1017,15 +1032,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description liveness */
+            /** @description Liveness plus an enrichment staleness signal. Always 200 while the process is up; status is "degraded" when enrichment is stale. enrichment is omitted when the database probe fails. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        status: string;
-                    };
+                    "application/json": components["schemas"]["Health"];
                 };
             };
         };

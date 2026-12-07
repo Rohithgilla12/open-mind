@@ -56,3 +56,46 @@ func TestItemLifecycle(t *testing.T) {
 		t.Error("cross-tenant read succeeded; want no rows")
 	}
 }
+
+func TestOldestPendingItemAgeSeconds(t *testing.T) {
+	type seed struct {
+		status string
+		age    string
+	}
+	tests := []struct {
+		name  string
+		seeds []seed
+		want  int64
+	}{
+		{"no items", nil, 0},
+		{"only settled items", []seed{{"enriched", "48 hours"}, {"failed", "48 hours"}}, 0},
+		{"oldest pending wins", []seed{{"pending", "10 minutes"}, {"pending", "2 hours"}}, 7200},
+		{"old settled items ignored", []seed{{"enriched", "48 hours"}, {"failed", "72 hours"}, {"pending", "1 hour"}}, 3600},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := testStore(t)
+			ctx := context.Background()
+			userID := uuid.New()
+			if err := s.Queries.EnsureUser(ctx, userID); err != nil {
+				t.Fatalf("ensure user: %v", err)
+			}
+			for _, sd := range tt.seeds {
+				item, err := s.Queries.CreateItem(ctx, db.CreateItemParams{UserID: userID, Body: "note"})
+				if err != nil {
+					t.Fatalf("create: %v", err)
+				}
+				if _, err := s.Pool.Exec(ctx, `UPDATE items SET status = $2, created_at = now() - $3::interval WHERE id = $1`, item.ID, sd.status, sd.age); err != nil {
+					t.Fatalf("backdating: %v", err)
+				}
+			}
+			got, err := s.Queries.OldestPendingItemAgeSeconds(ctx)
+			if err != nil {
+				t.Fatalf("query: %v", err)
+			}
+			if got < tt.want || got > tt.want+2 {
+				t.Errorf("age = %ds, want %ds", got, tt.want)
+			}
+		})
+	}
+}

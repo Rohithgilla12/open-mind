@@ -57,6 +57,7 @@ const (
 	defaultAssetsDir      = "/data/assets"
 	defaultAssetsMaxBytes = 10 << 20 // 10 MiB
 	defaultSMTPPort       = 587
+	defaultEnrichStale    = 6 * time.Hour
 )
 
 // riverClient is the concrete River client type used across this process.
@@ -138,6 +139,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	assetMaxBytes := assetMaxBytesFromEnv()
 	slog.Info("asset store ready", "dir", assetsDir, "max_bytes", assetMaxBytes)
+	enrichStaleAfter := enrichStaleAfterFromEnv()
 
 	// Give the pipeline read access to uploaded blobs so it can extract a colour
 	// palette from lead images during enrichment.
@@ -204,7 +206,7 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 		feedSvc.River = client
-		return serveHTTP(ctx, s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleConfigFromDeps(kindleDeps), trustedProxies, jevClient)
+		return serveHTTP(ctx, s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleConfigFromDeps(kindleDeps), trustedProxies, jevClient, enrichStaleAfter)
 	case "work":
 		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, true, authCfg.ClerkSecretKey)
 		if err != nil {
@@ -218,7 +220,7 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 		feedSvc.River = client
-		return all(ctx, s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleConfigFromDeps(kindleDeps), trustedProxies, jevClient)
+		return all(ctx, s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleConfigFromDeps(kindleDeps), trustedProxies, jevClient, enrichStaleAfter)
 	case "mcp":
 		if err := checkStdioAuthMode(); err != nil {
 			return err
@@ -384,13 +386,25 @@ func assetMaxBytesFromEnv() int64 {
 	return defaultAssetsMaxBytes
 }
 
+// enrichStaleAfterFromEnv reads ENRICH_STALE_AFTER (a Go duration), falling
+// back to 6h when unset, invalid, or not positive.
+func enrichStaleAfterFromEnv() time.Duration {
+	if v := os.Getenv("ENRICH_STALE_AFTER"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d > 0 {
+			return d
+		}
+		slog.Warn("invalid ENRICH_STALE_AFTER; using default", "value", v)
+	}
+	return defaultEnrichStale
+}
+
 // serveHTTP runs the API only (insert-only River client), shutting down
 // gracefully on SIGINT/SIGTERM.
-func serveHTTP(ctx context.Context, s *store.Store, client *riverClient, provider ai.Provider, authCfg api.AuthConfig, assetStore *assets.FSStore, assetMaxBytes int64, feedSvc *feeds.Service, kindleCfg api.KindleConfig, trustedProxies []*net.IPNet, jevClient api.JevClient) error {
+func serveHTTP(ctx context.Context, s *store.Store, client *riverClient, provider ai.Provider, authCfg api.AuthConfig, assetStore *assets.FSStore, assetMaxBytes int64, feedSvc *feeds.Service, kindleCfg api.KindleConfig, trustedProxies []*net.IPNet, jevClient api.JevClient, enrichStaleAfter time.Duration) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	srv := &http.Server{Addr: ":" + port(), Handler: api.NewServer(s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleCfg, trustedProxies, jevClient)}
+	srv := &http.Server{Addr: ":" + port(), Handler: api.NewServer(s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleCfg, trustedProxies, jevClient, enrichStaleAfter)}
 	errc := make(chan error, 1)
 	go func() {
 		slog.Info("http server listening", "addr", srv.Addr)
@@ -446,7 +460,7 @@ func work(ctx context.Context, client *riverClient) error {
 }
 
 // all runs both the River workers and the HTTP API in one process.
-func all(ctx context.Context, s *store.Store, client *riverClient, provider ai.Provider, authCfg api.AuthConfig, assetStore *assets.FSStore, assetMaxBytes int64, feedSvc *feeds.Service, kindleCfg api.KindleConfig, trustedProxies []*net.IPNet, jevClient api.JevClient) error {
+func all(ctx context.Context, s *store.Store, client *riverClient, provider ai.Provider, authCfg api.AuthConfig, assetStore *assets.FSStore, assetMaxBytes int64, feedSvc *feeds.Service, kindleCfg api.KindleConfig, trustedProxies []*net.IPNet, jevClient api.JevClient, enrichStaleAfter time.Duration) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -455,7 +469,7 @@ func all(ctx context.Context, s *store.Store, client *riverClient, provider ai.P
 	}
 	slog.Info("river workers started")
 
-	srv := &http.Server{Addr: ":" + port(), Handler: api.NewServer(s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleCfg, trustedProxies, jevClient)}
+	srv := &http.Server{Addr: ":" + port(), Handler: api.NewServer(s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleCfg, trustedProxies, jevClient, enrichStaleAfter)}
 	errc := make(chan error, 1)
 	go func() {
 		slog.Info("http server listening", "addr", srv.Addr)

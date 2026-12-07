@@ -747,6 +747,18 @@ func (q *Queries) ListRecentSavesForActivity(ctx context.Context, arg ListRecent
 	return items, nil
 }
 
+const oldestPendingItemAgeSeconds = `-- name: OldestPendingItemAgeSeconds :one
+SELECT COALESCE(EXTRACT(EPOCH FROM now() - min(created_at)), 0)::bigint FROM items WHERE status = 'pending'
+`
+
+// Cross-tenant by design: an operator health aggregate for /healthz that returns no user data.
+func (q *Queries) OldestPendingItemAgeSeconds(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, oldestPendingItemAgeSeconds)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const setDriftScore = `-- name: SetDriftScore :exec
 UPDATE items
 SET drift_score = $3, drift_scored_at = now(), updated_at = now()

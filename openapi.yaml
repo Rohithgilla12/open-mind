@@ -9,14 +9,13 @@ paths:
       security: []
       responses:
         "200":
-          description: liveness
+          description: >-
+            Liveness plus an enrichment staleness signal. Always 200 while the
+            process is up; status is "degraded" when enrichment is stale.
+            enrichment is omitted when the database probe fails.
           content:
             application/json:
-              schema:
-                type: object
-                required: [status]
-                properties:
-                  status: { type: string }
+              schema: { $ref: "#/components/schemas/Health" }
   /items:
     post:
       operationId: createItem
@@ -762,6 +761,24 @@ components:
       required: [error]
       properties:
         error: { type: string, description: "Human-readable message, safe to show as-is." }
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        enrichment: { $ref: "#/components/schemas/EnrichmentHealth" }
+    EnrichmentHealth:
+      type: object
+      description: "Server-wide enrichment backlog signal. Carries no counts and no per-user data."
+      required: [oldestPendingSeconds, stale]
+      properties:
+        oldestPendingSeconds:
+          type: integer
+          format: int64
+          description: "Age of the oldest item still awaiting enrichment; 0 when none are pending."
+        stale:
+          type: boolean
+          description: "True when oldestPendingSeconds exceeds ENRICH_STALE_AFTER."
     CreateItemRequest:
       type: object
       description: "Exactly one of url or note must be provided."
