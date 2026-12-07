@@ -38,7 +38,9 @@ RETURNING user_id;
 SELECT * FROM users WHERE clerk_user_id = $1;
 
 -- name: CreateUserFromClerk :one
-INSERT INTO users (clerk_user_id, email) VALUES ($1, $2) RETURNING *;
+INSERT INTO users (clerk_user_id, email) VALUES ($1, $2)
+ON CONFLICT (clerk_user_id) DO UPDATE SET clerk_user_id = users.clerk_user_id
+RETURNING *;
 
 -- Read-only account facts for the sidebar: identity plus how much the account
 -- holds. Scalar subqueries keep it to a single round trip, and both are scoped
