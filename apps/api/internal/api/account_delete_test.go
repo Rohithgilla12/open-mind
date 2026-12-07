@@ -39,7 +39,7 @@ func newAccountSrv(t *testing.T, s *store.Store, rc *river.Client[pgx.Tx], cfg a
 	}
 	feedSvc := feeds.NewService(s)
 	feedSvc.River = rc
-	srv := httptest.NewServer(api.NewServer(s, rc, ai.NewNoop(), cfg, as, 10<<20, feedSvc, api.KindleConfig{}, nil, nil))
+	srv := httptest.NewServer(api.NewServer(s, rc, ai.NewNoop(), cfg, as, 10<<20, feedSvc, api.KindleConfig{}, nil, nil, 0))
 	t.Cleanup(srv.Close)
 	return srv, as
 }

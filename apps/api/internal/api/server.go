@@ -64,6 +64,9 @@ type Server struct {
 	// disables the path (same as a missing API key). Capture enrichment wires
 	// its own client on the pipeline; this field is retrieval-only.
 	jev JevClient
+	// enrichStaleAfter is how old the oldest pending item may get before
+	// /healthz reports enrichment as stale.
+	enrichStaleAfter time.Duration
 }
 
 // NewServer wires the HTTP handler: per-IP rate limiting, credential
@@ -77,9 +80,9 @@ type Server struct {
 // a per-user kindle_email setting is available. trusted is the set of
 // reverse-proxy networks allowed to supply X-Forwarded-For for client-IP
 // resolution in the rate limiters; nil trusts no proxy and limits by the
-// direct connection IP.
-func NewServer(s *store.Store, riverClient *river.Client[pgx.Tx], provider ai.Provider, authCfg AuthConfig, assetStore *assets.FSStore, maxBytes int64, feedSvc *feeds.Service, kindleCfg KindleConfig, trusted []*net.IPNet, jevClient JevClient) http.Handler {
-	srv := &Server{store: s, riverClient: riverClient, provider: provider, assetStore: assetStore, assetMaxByte: maxBytes, feeds: feedSvc, kindle: kindleCfg, auth: authCfg, jev: jevClient}
+// direct connection IP. enrichStaleAfter is the /healthz staleness threshold.
+func NewServer(s *store.Store, riverClient *river.Client[pgx.Tx], provider ai.Provider, authCfg AuthConfig, assetStore *assets.FSStore, maxBytes int64, feedSvc *feeds.Service, kindleCfg KindleConfig, trusted []*net.IPNet, jevClient JevClient, enrichStaleAfter time.Duration) http.Handler {
+	srv := &Server{store: s, riverClient: riverClient, provider: provider, assetStore: assetStore, assetMaxByte: maxBytes, feeds: feedSvc, kindle: kindleCfg, auth: authCfg, jev: jevClient, enrichStaleAfter: enrichStaleAfter}
 	r := chi.NewRouter()
 	// Rate limiting runs before credential resolution so failed guesses consume
 	// limiter tokens by construction — brute-force attempts are throttled to
@@ -258,9 +261,27 @@ func (s *Server) ExportItems(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// GetHealthz reports liveness with no auth dependency.
+// GetHealthz reports liveness plus an enrichment staleness signal, with no
+// auth dependency. Stale enrichment reports "degraded" under a 200, never a
+// 503: orchestrators and the tunnel treat a failing health check as a dead
+// API and restart or drop it, and an upstream AI outage must not take
+// capture down with it. A failed or slow probe omits enrichment rather than
+// failing liveness.
 func (s *Server) GetHealthz(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	age, err := s.store.Queries.OldestPendingItemAgeSeconds(ctx)
+	if err != nil {
+		slog.Error("healthz enrichment probe", "err", err)
+		writeJSON(w, http.StatusOK, Health{Status: Ok})
+		return
+	}
+	stale := time.Duration(age)*time.Second > s.enrichStaleAfter
+	h := Health{Status: Ok, Enrichment: &EnrichmentHealth{OldestPendingSeconds: age, Stale: stale}}
+	if stale {
+		h.Status = Degraded
+	}
+	writeJSON(w, http.StatusOK, h)
 }
 
 // ListItems returns one page of the caller's items, newest first. Pagination is
