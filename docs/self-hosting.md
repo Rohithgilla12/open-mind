@@ -103,7 +103,12 @@ All configuration is via environment variables (see `.env.example`):
 | `TRUSTED_PROXIES` | _(empty)_ | Comma-separated CIDRs/IPs of reverse proxies to trust for `X-Forwarded-For` when resolving the client IP for rate limiting. Empty (default) ignores `X-Forwarded-For` entirely and limits by the direct connection IP. Set it to your reverse proxy's source range so per-client limits work correctly behind a proxy, rather than every request sharing the proxy's own bucket. |
 | `ASSETS_DIR` | `/data/assets` | Directory the API writes uploaded image bytes to. In compose this is backed by the named volume `assetsdata` — do not point it at an ephemeral container path in production. |
 | `ASSETS_MAX_BYTES` | `10485760` (10 MiB) | Maximum accepted upload size for `POST /assets`; larger uploads are rejected with `413`. |
+| `ENRICH_STALE_AFTER` | `6h` | Go duration (`90m`, `24h`). When the oldest item still awaiting enrichment is older than this, `GET /healthz` reports `"status": "degraded"` with `enrichment.stale: true`. An invalid or non-positive value logs a warning and falls back to `6h`. |
 | `OPENMIND_TYPESAFE_API_KEY` | _(empty)_ | Optional TypeSafe Jev API key for AI-assisted organisation (capture tags/chips, Lens re-rank, daily Drift scoring). Empty disables all Jev calls. Also requires the per-user "AI-assisted organisation" setting (default off). When both are on, Openmind may send URL, title, site, short excerpts/snippets, and a filtered 14-day activity summary — never the full document, never other items. See the AI section below for surfaces and blends. |
+
+### Monitoring enrichment
+
+`GET /healthz` needs no token and answers `200` whenever the API process and database respond, so container health checks never restart the API over an AI provider outage. Its body carries the enrichment signal: `{"status":"ok","enrichment":{"oldestPendingSeconds":42,"stale":false}}`. To be told when enrichment has stalled (an exhausted AI quota, a revoked key, a stuck worker), point an uptime monitor such as Gatus at the API's `/healthz` (for example `http://127.0.0.1:8080/healthz` from the Docker host) and alert when the JSON `status` field is anything other than `"ok"`; checking only the HTTP status code will not catch it. If the database probe itself fails, `enrichment` is omitted and `status` stays `"ok"`.
 
 ## Image uploads
 
