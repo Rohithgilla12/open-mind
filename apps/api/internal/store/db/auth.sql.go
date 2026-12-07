@@ -90,7 +90,9 @@ func (q *Queries) CreateDeviceLink(ctx context.Context, arg CreateDeviceLinkPara
 }
 
 const createUserFromClerk = `-- name: CreateUserFromClerk :one
-INSERT INTO users (clerk_user_id, email) VALUES ($1, $2) RETURNING id, created_at, clerk_user_id, email
+INSERT INTO users (clerk_user_id, email) VALUES ($1, $2)
+ON CONFLICT (clerk_user_id) DO UPDATE SET clerk_user_id = users.clerk_user_id
+RETURNING id, created_at, clerk_user_id, email
 `
 
 type CreateUserFromClerkParams struct {

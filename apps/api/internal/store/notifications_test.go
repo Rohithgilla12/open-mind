@@ -65,19 +65,22 @@ func TestListPushDevicesSkipsFailed(t *testing.T) {
 	if err := s.Queries.EnsureUser(ctx, uid); err != nil {
 		t.Fatalf("ensure user: %v", err)
 	}
-	for _, tok := range []string{"ExponentPushToken[a]", "ExponentPushToken[b]"} {
+	// Tokens are globally unique and testStore keeps push_devices between runs,
+	// so a fixed token would still belong to an earlier run's user.
+	failed, live := "ExponentPushToken["+uuid.NewString()+"]", "ExponentPushToken["+uuid.NewString()+"]"
+	for _, tok := range []string{failed, live} {
 		if _, err := s.Queries.UpsertPushDevice(ctx, db.UpsertPushDeviceParams{UserID: uid, Token: tok, Platform: "ios"}); err != nil {
 			t.Fatalf("upsert %s: %v", tok, err)
 		}
 	}
-	if err := s.Queries.MarkPushDeviceFailed(ctx, "ExponentPushToken[a]"); err != nil {
+	if err := s.Queries.MarkPushDeviceFailed(ctx, failed); err != nil {
 		t.Fatalf("mark failed: %v", err)
 	}
 	devices, err := s.Queries.ListPushDevices(ctx, uid)
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	if len(devices) != 1 || devices[0].Token != "ExponentPushToken[b]" {
-		t.Fatalf("devices = %+v, want only token b", devices)
+	if len(devices) != 1 || devices[0].Token != live {
+		t.Fatalf("devices = %+v, want only %s", devices, live)
 	}
 }
