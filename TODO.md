@@ -76,14 +76,15 @@
   - **Corrected 2026-12-07:** the chain already fails over on a 402. `runChain`
     moves to the next provider on any error. The outage lasted because one
     provider was configured and nothing alerted.
-  - **Alerting.** PR #78 adds `status: degraded` to `/healthz` when the oldest
+  - **Alerting.** #78 adds `status: degraded` to `/healthz` when the oldest
     pending item is older than `ENRICH_STALE_AFTER`. After it deploys, add a
     Gatus check on `http://127.0.0.1:8787/healthz` that reads the body.
     `NOTIFY_CHANNELS` is unset on the box, so no notification is delivered
     today.
-- **Open PRs from 2026-12-07:** #77 (Clerk JIT provisioning upsert, and the
-  order-dependent `TestListPushDevicesSkipsFailed`) and #78 (`/healthz`
-  enrichment staleness, migration 0027). Neither is deployed.
+- **Merged 2026-12-07, not deployed:** #77 (Clerk JIT provisioning upsert, and
+  the order-dependent `TestListPushDevicesSkipsFailed`) and #78 (`/healthz`
+  enrichment staleness, migration 0027). Both are api-only, so the next deploy
+  rebuilds `api` alone.
 - iOS App Store submission (v1.0.0). Code merged (PR #75) and deployed
   2026-12-05. The app crashed at launch on iOS 27 when built with Xcode 27
   (no UIScene lifecycle); `expo-build-properties` `ios.enableSceneSupport` fixes
