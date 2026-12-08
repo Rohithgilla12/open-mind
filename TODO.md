@@ -108,6 +108,18 @@
 
 ## Next
 - (see Issues)
+- Landing page follow-ups (hosted-first rewrite, `feat/landing-hosted-first`):
+  - When the App Store listing is live, set `IOS_APP_URL` in
+    `apps/web/app/welcome/page.tsx`; the hero note, iPhone panel, and FAQ
+    switch to "Available" with a link. Same for `EXTENSION_URL` once the
+    browser-store listing is live.
+  - Every `public/marketing/*.jpg` shows "Self-hosted · Single-user mode" in
+    the sidebar footer. Retake them signed in to the hosted instance.
+  - Send to Kindle is left off the page because nobody has confirmed
+    production has SMTP. Add it back once it works on the hosted instance.
+  - Pricing is "early access, free" with no numbers. Add numbers only once
+    billing exists.
+  - No Open Graph image yet; needs `metadataBase` in the root layout.
 
 ## Later
 - On the Expo SDK 58 upgrade, drop `ios.enableSceneSupport` from

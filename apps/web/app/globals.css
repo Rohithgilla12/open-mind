@@ -383,46 +383,91 @@ body{-webkit-font-smoothing:antialiased}
 /* ---- Public landing page (/welcome, rewritten to / for anonymous visitors).
    Inline styles cover the rest of this page; these exist because they need
    media queries or pseudo-classes, which inline styles can't express. */
+html{scroll-behavior:smooth}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
 .lp-wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* Sticky header; section anchors clear it via scroll-margin on .lp-act. */
+.lp-header{position:sticky;top:0;z-index:10;background:rgba(241,236,225,.88);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid rgba(28,26,22,.11)}
+
+.lp-header-row{display:flex;align-items:center;gap:18px;height:62px}
+
+.lp-nav{display:flex;gap:22px}
+
+.lp-nav a,.lp-signin{font:500 13.5px/1 var(--font-instrument-sans),'Instrument Sans',sans-serif;color:#57534A;text-decoration:none;transition:color .15s ease}
+
+.lp-nav a:hover,.lp-signin:hover{color:#1C1A16}
+
+@media (max-width:820px){.lp-nav{display:none}}
+
+.lp-wordmark{font-size:19px;font-weight:600;letter-spacing:-.01em}
+
+.lp-signin,.lp-cta-sm{white-space:nowrap}
+
+/* Small phones: tighten the header so Sign in and Get started stay on one line;
+   below 340px the mark alone carries the brand. */
+@media (max-width:420px){
+  .lp-header-row{gap:12px}
+  .lp-wordmark{font-size:17px}
+  .lp-cta-sm{padding:9px 12px}
+}
+
+@media (max-width:340px){.lp-wordmark{display:none}}
+
+.lp-hero{padding:76px 24px 8px}
 
 .lp-hero-title{font-size:clamp(34px,6vw,60px);line-height:1.08;letter-spacing:-.02em;font-style:italic;margin:0 0 18px}
 
 .lp-lede{font-size:clamp(16px,2.2vw,19px);line-height:1.65;color:#57534A;max-width:56ch;margin:0 0 30px}
 
+.lp-reassure{font:500 12.5px/1.5 var(--font-instrument-sans),'Instrument Sans',sans-serif;color:#8A8578;margin:16px 0 50px}
+
+.lp-h2{font-size:clamp(26px,3.6vw,34px);font-weight:600;font-style:italic;letter-spacing:-.015em;line-height:1.15;margin:10px 0 0}
+
+.lp-h3{font-size:24px;font-weight:600;letter-spacing:-.01em;margin:0 0 12px}
+
+.lp-h4{font:600 14.5px/1.35 var(--font-instrument-sans),'Instrument Sans',sans-serif;margin:0 0 8px;color:#1C1A16}
+
 /* Alternating feature rows collapse to a single column on narrow screens. */
-.lp-feature{display:grid;grid-template-columns:1fr 1.25fr;gap:44px;align-items:center;padding:60px 0}
+.lp-feature{display:grid;grid-template-columns:1fr 1.25fr;gap:44px;align-items:center;padding:52px 0}
+
+.lp-feature-flip{grid-template-columns:1.25fr 1fr}
 
 .lp-feature-flip .lp-feature-copy{order:2}
 
 @media (max-width:860px){
-  .lp-feature{grid-template-columns:1fr;gap:26px;padding:40px 0}
+  .lp-feature,.lp-feature-flip{grid-template-columns:1fr;gap:26px;padding:36px 0}
   .lp-feature-flip .lp-feature-copy{order:0}
 }
 
 .lp-shot{width:100%;height:auto;display:block;border-radius:12px;border:1px solid rgba(28,26,22,.13);box-shadow:0 2px 6px rgba(28,26,22,.06),0 26px 60px -30px rgba(28,26,22,.5)}
 
-.lp-cta{display:inline-flex;align-items:center;gap:8px;background:#1B3FD1;color:#F4F0E6;font:600 14px/1 var(--font-instrument-sans),'Instrument Sans',sans-serif;padding:14px 26px;border-radius:10px;text-decoration:none;box-shadow:0 8px 20px -10px rgba(27,63,209,.75);transition:background .16s ease,transform .16s ease}
+.lp-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#1B3FD1;color:#F4F0E6;font:600 14px/1 var(--font-instrument-sans),'Instrument Sans',sans-serif;padding:14px 26px;border-radius:10px;text-decoration:none;box-shadow:0 8px 20px -10px rgba(27,63,209,.75);transition:background .16s ease,transform .16s ease}
 
 .lp-cta:hover{background:#17206b}
 
 .lp-cta:active{transform:scale(.98)}
 
-.lp-cta-ghost{display:inline-flex;align-items:center;gap:8px;color:#1C1A16;font:600 14px/1 var(--font-instrument-sans),'Instrument Sans',sans-serif;padding:14px 22px;border-radius:10px;text-decoration:none;border:1px solid rgba(28,26,22,.18);transition:border-color .16s ease}
+.lp-cta-sm{padding:10px 16px;font-size:13px;box-shadow:0 6px 16px -8px rgba(27,63,209,.7)}
+
+.lp-cta-block{display:flex;width:100%;margin-top:auto}
+
+/* On the dark closing band, cobalt-on-ink loses contrast; invert to paper. */
+.lp-cta-light{background:#F4F0E6;color:#1C1A16;box-shadow:none}
+
+.lp-cta-light:hover{background:#fff}
+
+.lp-cta-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:#1C1A16;font:600 14px/1 var(--font-instrument-sans),'Instrument Sans',sans-serif;padding:14px 22px;border-radius:10px;text-decoration:none;border:1px solid rgba(28,26,22,.18);transition:border-color .16s ease}
 
 .lp-cta-ghost:hover{border-color:rgba(28,26,22,.4)}
+
+.lp-cta:focus-visible,.lp-cta-ghost:focus-visible,.lp-nav a:focus-visible,.lp-signin:focus-visible{outline:2px solid #1B3FD1;outline-offset:3px}
 
 .lp-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 
 @media (max-width:760px){.lp-grid3{grid-template-columns:1fr}}
-
-.lp-panel{background:#FCFBF6;border:1px solid rgba(28,26,22,.11);border-radius:11px;padding:22px}
-
-.lp-pre{background:#1C1A16;color:#F4F0E6;border-radius:11px;padding:20px 22px;overflow-x:auto;font:400 13px/1.7 var(--font-jetbrains-mono),'JetBrains Mono',monospace}
-
-/* Landing page, continued — grids and chips for the expanded feature sections. */
-.lp-grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-
-@media (max-width:760px){.lp-grid2{grid-template-columns:1fr}}
 
 .lp-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 
@@ -430,20 +475,62 @@ body{-webkit-font-smoothing:antialiased}
 
 @media (max-width:520px){.lp-grid4{grid-template-columns:1fr}}
 
-/* Section rule + label, to break the page into acts rather than one long scroll. */
-.lp-act{border-top:1px solid rgba(28,26,22,.11);margin-top:56px;padding-top:26px}
+.lp-panel{background:#FCFBF6;border:1px solid rgba(28,26,22,.11);border-radius:11px;padding:22px}
 
-.lp-chips{display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:0;list-style:none}
+.lp-status{font:500 9.5px/1 var(--font-jetbrains-mono),'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#8A8578;border:1px solid rgba(28,26,22,.16);border-radius:20px;padding:4px 7px}
 
-.lp-chips li{font:500 10.5px/1 var(--font-jetbrains-mono),'JetBrains Mono',monospace;letter-spacing:.02em;color:#1C1A16;background:#FCFBF6;border:1px solid rgba(28,26,22,.13);padding:7px 10px;border-radius:20px}
+.lp-status-live{color:#2E7D5B;border-color:rgba(46,125,91,.35);background:rgba(46,125,91,.07)}
 
-/* Grid children default to min-width:auto, so a wide <pre> refuses to shrink
-   below its content and pushes its track past the viewport — 21px of sideways
-   scroll on a 390px screen before this. min-width:0 lets the track shrink and
-   hands the overflow to .lp-pre's own overflow-x:auto, where it belongs. */
-.lp-grid2>*,.lp-grid3>*,.lp-grid4>*,.lp-feature>*{min-width:0}
+/* How it works: numbered steps. */
+.lp-step{position:relative;padding:22px 22px 24px;border-top:2px solid #1C1A16}
 
-.lp-pre{max-width:100%}
+.lp-step-n{display:block;font:600 italic 34px/1 var(--font-newsreader),'Newsreader',serif;color:#C24A2E;margin-bottom:14px}
+
+/* Section rule + label, to break the page into chapters rather than one long scroll.
+   scroll-margin keeps an anchored heading clear of the sticky header. */
+.lp-act{border-top:1px solid rgba(28,26,22,.11);margin-top:64px;padding-top:28px;scroll-margin-top:78px}
+
+/* Pricing. Columns stretch to equal height; the CTA sits at the bottom. */
+.lp-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px;align-items:stretch}
+
+@media (max-width:860px){.lp-plans{grid-template-columns:1fr}}
+
+.lp-plan{display:flex;flex-direction:column;background:#FCFBF6;border:1px solid rgba(28,26,22,.11);border-radius:14px;padding:26px}
+
+.lp-plan-featured{border:1.5px solid #1B3FD1;box-shadow:0 2px 6px rgba(28,26,22,.05),0 24px 50px -30px rgba(27,63,209,.55)}
+
+.lp-price{font-size:34px;font-weight:600;font-style:italic;letter-spacing:-.015em;line-height:1.1;margin:10px 0 8px;color:#1C1A16}
+
+.lp-ticks{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:9px}
+
+.lp-ticks li{position:relative;padding-left:22px;font:400 14px/1.5 var(--font-instrument-sans),'Instrument Sans',sans-serif;color:#1C1A16}
+
+.lp-ticks li::before{content:"";position:absolute;left:2px;top:5px;width:9px;height:5px;border-left:1.6px solid #2E7D5B;border-bottom:1.6px solid #2E7D5B;transform:rotate(-45deg)}
+
+/* FAQ: native <details>, so it works with no client JS. */
+.lp-faqs{margin-top:18px;max-width:760px}
+
+.lp-faq{border-bottom:1px solid rgba(28,26,22,.11)}
+
+.lp-faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;font:600 15.5px/1.4 var(--font-instrument-sans),'Instrument Sans',sans-serif;color:#1C1A16}
+
+.lp-faq summary::-webkit-details-marker{display:none}
+
+.lp-faq summary::after{content:"+";font:400 20px/1 var(--font-jetbrains-mono),'JetBrains Mono',monospace;color:#8A8578;transition:transform .18s ease}
+
+.lp-faq[open] summary::after{transform:rotate(45deg)}
+
+.lp-faq summary:focus-visible{outline:2px solid #1B3FD1;outline-offset:3px;border-radius:2px}
+
+/* Closing call to action on an ink band. */
+.lp-band{margin-top:72px;background:#1C1A16;border-radius:16px;padding:clamp(36px,6vw,64px);text-align:center}
+
+.lp-footer{border-top:1px solid rgba(28,26,22,.11);margin-top:64px;padding:26px 0 44px}
+
+/* Grid children default to min-width:auto, so wide content refuses to shrink
+   below itself and pushes its track past the viewport. min-width:0 lets the
+   track shrink. */
+.lp-grid3>*,.lp-grid4>*,.lp-plans>*,.lp-feature>*{min-width:0}
 
 /* ---- Live search: the Mind's result grid, rearranging ----
    Filtering the Mind moves cards between masonry columns. Applied plainly that

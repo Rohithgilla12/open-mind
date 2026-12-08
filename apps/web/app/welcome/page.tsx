@@ -2,22 +2,34 @@
 // Exists so the homepage explains the product without requiring sign-in —
 // needed by humans and by Google's OAuth branding verification alike.
 //
-// Deliberately a static server component: no client JS, no interactivity
-// beyond links, so an anonymous first paint stays cheap. Layout-only styles
-// that need media queries live in globals.css under the `.lp-` prefix.
+// Audience: people who might use the hosted service, not people who want to
+// run a server. Self-hosting is one pricing column, one FAQ answer, and a
+// footer link; the pitch is the product.
 //
-// Every claim here is meant to describe shipped behaviour. If a feature is
-// gated on configuration (Send to Kindle needs SMTP; AI needs a provider), the
-// copy says so rather than implying it works out of the box.
+// Deliberately a static server component: no client JS, no interactivity
+// beyond links and <details>, so an anonymous first paint stays cheap.
+// Layout-only styles that need media queries live in globals.css under the
+// `.lp-` prefix.
+//
+// Every claim here is meant to describe shipped behaviour on the hosted
+// instance. Features that depend on server config we can't promise (Send to
+// Kindle needs SMTP) are left off. Pricing is "early access" until billing
+// exists — don't add numbers before there's a way to pay them.
 import { tokens } from "@openmind/ui";
 
 export const metadata = {
-  title: "Openmind — the self-hosted commonplace book",
+  title: "Openmind — save anything, find it by a fragment",
   description:
-    "Save links, notes, quotes, and images. Openmind enriches and organises them, so you can find anything by a fragment — a colour, a word, a vibe. Lenses, Drift, RSS, maps, Send to Kindle, and an MCP server for your AI agents. Open source: Postgres plus one binary.",
+    "A commonplace book for everything you notice. Save links, notes, quotes, and photos in a second; Openmind summarises, tags, and organises them so you can find anything again by a word, a colour, or a vibe. Free during early access.",
 };
 
 const REPO = "https://github.com/Rohithgilla12/open-mind";
+const SELF_HOST_GUIDE = `${REPO}#quickstart`;
+
+// Flip these to the store URLs when each listing goes live; the capture
+// panels, hero note and FAQ all follow.
+const IOS_APP_URL: string | null = null;
+const EXTENSION_URL: string | null = null;
 
 function Mark({ size = 30 }: { size?: number }) {
   return (
@@ -31,22 +43,22 @@ function Mark({ size = 30 }: { size?: number }) {
   );
 }
 
-function Act({ label, title }: { label: string; title: string }) {
+function SectionHead({
+  id,
+  label,
+  title,
+  lede,
+}: {
+  id?: string;
+  label: string;
+  title: string;
+  lede?: string;
+}) {
   return (
-    <div className="lp-act">
+    <div id={id} className="lp-act">
       <p className="meta">{label}</p>
-      <h2
-        className="serif"
-        style={{
-          fontSize: 30,
-          fontWeight: 600,
-          fontStyle: "italic",
-          letterSpacing: "-.015em",
-          margin: "10px 0 0",
-        }}
-      >
-        {title}
-      </h2>
+      <h2 className="serif lp-h2">{title}</h2>
+      {lede ? <p style={{ ...prose, maxWidth: "60ch", margin: "12px 0 0" }}>{lede}</p> : null}
     </div>
   );
 }
@@ -62,54 +74,20 @@ function Feature({
   eyebrow: string;
   title: string;
   body: React.ReactNode;
-  shot?: string;
-  alt?: string;
+  shot: string;
+  alt: string;
   flip?: boolean;
 }) {
-  // Without a screenshot the two-column grid would leave half the row empty, so
-  // imageless features run full width with the prose constrained for line length.
-  if (!shot) {
-    return (
-      <section style={{ padding: "52px 0" }}>
-        <p className="meta" style={{ marginBottom: 10 }}>
-          {eyebrow}
-        </p>
-        <h3
-          className="serif"
-          style={{
-            fontSize: 24,
-            fontWeight: 600,
-            letterSpacing: "-.01em",
-            margin: "0 0 12px",
-          }}
-        >
-          {title}
-        </h3>
-        <div style={{ ...prose, maxWidth: "68ch" }}>{body}</div>
-      </section>
-    );
-  }
-
   return (
     <section className={`lp-feature${flip ? " lp-feature-flip" : ""}`}>
       <div className="lp-feature-copy">
         <p className="meta" style={{ marginBottom: 10 }}>
           {eyebrow}
         </p>
-        <h3
-          className="serif"
-          style={{
-            fontSize: 24,
-            fontWeight: 600,
-            letterSpacing: "-.01em",
-            margin: "0 0 12px",
-          }}
-        >
-          {title}
-        </h3>
+        <h3 className="serif lp-h3">{title}</h3>
         <div style={prose}>{body}</div>
       </div>
-      <img className="lp-shot" src={shot} alt={alt ?? ""} loading="lazy" />
+      <img className="lp-shot" src={shot} alt={alt} loading="lazy" />
     </section>
   );
 }
@@ -117,129 +95,197 @@ function Feature({
 function Panel({
   label,
   title,
+  status,
   children,
 }: {
   label: string;
   title: string;
+  status?: { text: string; live: boolean };
   children: React.ReactNode;
 }) {
   return (
     <div className="lp-panel">
-      <p className="meta" style={{ marginBottom: 8 }}>
-        {label}
-      </p>
-      <h4
-        style={{
-          fontFamily: tokens.font.sans,
-          fontSize: 14.5,
-          fontWeight: 600,
-          margin: "0 0 8px",
-        }}
-      >
-        {title}
-      </h4>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+        <p className="meta" style={{ margin: 0 }}>
+          {label}
+        </p>
+        {status ? (
+          <span className={`lp-status${status.live ? " lp-status-live" : ""}`}>{status.text}</span>
+        ) : null}
+      </div>
+      <h4 className="lp-h4">{title}</h4>
       <div style={{ ...prose, fontSize: 14 }}>{children}</div>
     </div>
   );
 }
 
-const MCP_TOOLS = [
-  "save_item",
-  "search_items",
-  "list_recent",
-  "get_item",
-  "related_items",
-  "set_user_tags",
-  "pin_item",
-  "delete_item",
-  "get_desk",
-  "get_drift",
-  "list_lenses",
-  "run_lens",
-  "create_lens",
-  "delete_lens",
-];
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <div className="lp-step">
+      <span className="lp-step-n" aria-hidden="true">
+        {n}
+      </span>
+      <h4 className="lp-h4">{title}</h4>
+      <p style={{ ...prose, fontSize: 14.5, margin: 0 }}>{children}</p>
+    </div>
+  );
+}
+
+function Plan({
+  name,
+  price,
+  note,
+  features,
+  cta,
+  featured = false,
+}: {
+  name: string;
+  price: string;
+  note: string;
+  features: string[];
+  cta?: { href: string; label: string };
+  featured?: boolean;
+}) {
+  return (
+    <div className={`lp-plan${featured ? " lp-plan-featured" : ""}`}>
+      <p className="meta" style={{ margin: 0 }}>
+        {name}
+      </p>
+      <p className="serif lp-price">{price}</p>
+      <p style={{ ...prose, fontSize: 14, margin: "0 0 18px" }}>{note}</p>
+      <ul className="lp-ticks">
+        {features.map((f) => (
+          <li key={f}>{f}</li>
+        ))}
+      </ul>
+      {cta ? (
+        <a href={cta.href} className={featured ? "lp-cta lp-cta-block" : "lp-cta-ghost lp-cta-block"}>
+          {cta.label}
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+function Faq({ q, children }: { q: string; children: React.ReactNode }) {
+  return (
+    <details className="lp-faq">
+      <summary>{q}</summary>
+      <div style={{ ...prose, padding: "0 0 18px" }}>{children}</div>
+    </details>
+  );
+}
+
+function storeStatus(url: string | null) {
+  return url ? { text: "Available", live: true } : { text: "Coming soon", live: false };
+}
 
 export default function WelcomePage() {
   return (
     <>
-      <header
-        style={{
-          borderBottom: `1px solid ${tokens.color.hairline}`,
-          background: tokens.color.header,
-        }}
-      >
-        <div
-          className="lp-wrap"
-          style={{ display: "flex", alignItems: "center", gap: 10, height: 62 }}
-        >
-          <Mark />
-          <span
-            className="serif"
-            style={{ fontSize: 19, fontWeight: 600, letterSpacing: "-.01em" }}
+      <header className="lp-header">
+        <div className="lp-wrap lp-header-row">
+          <a
+            href="/"
+            aria-label="Openmind home"
+            style={{ display: "flex", alignItems: "center", gap: 10, color: "inherit", textDecoration: "none" }}
           >
-            Openmind
-          </span>
-          <span style={{ flex: 1 }} />
-          <a href={REPO} className="meta" style={{ color: tokens.color.inkMuted, textDecoration: "none" }}>
-            GitHub
+            <Mark />
+            <span className="serif lp-wordmark">Openmind</span>
           </a>
-          <a href="/login" className="meta" style={{ color: tokens.color.cobalt, textDecoration: "none" }}>
+          <span style={{ flex: 1 }} />
+          <nav className="lp-nav" aria-label="Page sections">
+            <a href="#how">How it works</a>
+            <a href="#features">Features</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#faq">FAQ</a>
+          </nav>
+          <a href="/login" className="lp-signin">
             Sign in
+          </a>
+          <a href="/login" className="lp-cta lp-cta-sm">
+            Get started
           </a>
         </div>
       </header>
 
       <main>
         {/* ---------------------------------------------------------- hero */}
-        <div className="lp-wrap" style={{ padding: "72px 24px 8px" }}>
-          <p className="meta">The self-hosted commonplace book</p>
+        <div className="lp-wrap lp-hero">
+          <p className="meta">A commonplace book for everything you notice</p>
           <h1 className="serif lp-hero-title" style={{ marginTop: 14 }}>
             A home for everything
             <br />
             worth keeping.
           </h1>
           <p className="lp-lede">
-            Save any link, note, quote, or image in under a second. Openmind
-            quietly enriches each one — a summary, tags, the colours of the page
-            — so you can find it again by a fragment: a word, a hue, a
-            half-remembered vibe.
+            Save a link, a note, a quote, or a photo in a second. Openmind reads
+            each one, sums it up, tags it, and notes its colours, so later you
+            can find it by whatever you remember: a word, a colour, a
+            half-remembered idea.
           </p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 54 }}>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <a href="/login" className="lp-cta">
-              Sign in
+              Get started free
             </a>
-            <a href={`${REPO}#quickstart`} className="lp-cta-ghost">
-              Self-host it →
+            <a href="#how" className="lp-cta-ghost">
+              See how it works
             </a>
           </div>
+          <p className="lp-reassure">
+            Free during early access · No card needed ·{" "}
+            {IOS_APP_URL ? (
+              <a href={IOS_APP_URL} style={link}>
+                Get the iPhone app
+              </a>
+            ) : (
+              "iPhone app coming soon"
+            )}
+          </p>
           <img
             className="lp-shot"
             src="/marketing/the-mind.jpg"
-            alt="Openmind's main library view: a masonry grid of saved articles, quotes, books and images, each card showing the colours extracted from it"
+            alt="Openmind's library: a masonry grid of saved articles, quotes, books and images, each card showing the colours extracted from it"
           />
         </div>
 
-        {/* ------------------------------------------------------- finding */}
+        {/* -------------------------------------------------- how it works */}
         <div className="lp-wrap">
-          <Act label="Act one" title="Finding things again" />
+          <SectionHead id="how" label="How it works" title="You save it. Openmind does the filing." />
+          <div className="lp-grid3" style={{ marginTop: 28 }}>
+            <Step n={1} title="Save it">
+              One click in your browser, the share sheet on your phone, or a
+              quick note. Saving is instant; nothing waits on the AI.
+            </Step>
+            <Step n={2} title="It sorts itself">
+              In the background, each save gets a summary, tags, and its colours,
+              and every article is kept as a clean copy. No folders to look after.
+            </Step>
+            <Step n={3} title="Find it by a fragment">
+              Search the way you remember: a phrase, a topic, a colour. Or let
+              Drift bring back something you had forgotten.
+            </Step>
+          </div>
+        </div>
+
+        {/* ------------------------------------------------------ features */}
+        <div className="lp-wrap">
+          <SectionHead id="features" label="Features" title="Built for finding things again" />
 
           <Feature
             eyebrow="Search"
-            title="Find it by a fragment"
+            title="Remember the blue one?"
             body={
               <>
                 <p style={p}>
                   You rarely remember the title. You remember it was blue, or
-                  about latency, or something a friend linked in March. Search
-                  fuses Postgres full-text with pgvector semantic similarity and
-                  fuses the two rankings, so a phrase you half-remember still
-                  lands.
+                  about sleep, or something a friend sent in March. Search
+                  matches what you meant as well as what you typed, so a
+                  half-remembered phrase still finds it.
                 </p>
                 <p style={p}>
-                  Every save keeps the colours extracted from it, so colour is a
-                  real filter rather than decoration — tap a swatch to narrow the
-                  library to things that look like it.
+                  Every save keeps its colours. Tap a swatch to see everything
+                  that looks like it.
                 </p>
               </>
             }
@@ -248,376 +294,311 @@ export default function WelcomePage() {
           />
 
           <Feature
-            eyebrow="Lenses"
-            title="Saved queries that stay live"
-            body={
-              <>
-                <p style={p}>
-                  A Lens is a query, not a folder. Save a search you keep
-                  running — a topic, a colour, a card type — and new saves fall
-                  into it automatically. Nothing to file, nothing to maintain.
-                </p>
-                <p style={p}>
-                  Any Lens can also be put on a schedule: daily, or weekly on a
-                  chosen day. A scheduled digest only contains what's{" "}
-                  <em>new since the last one</em>, so a quiet week simply sends
-                  nothing.
-                </p>
-              </>
-            }
-            shot="/marketing/lens.jpg"
-            alt="A Lens named Typography showing the items its saved rule currently matches"
-            flip
-          />
-        </div>
-
-        {/* ---------------------------------------------------- resurfacing */}
-        <div className="lp-wrap">
-          <Act label="Act two" title="The opposite of a backlog" />
-
-          <Feature
-            eyebrow="Drift"
-            title="A daily ritual, not a queue"
-            body={
-              <>
-                <p style={p}>
-                  Most read-later apps turn saving into debt. Drift resurfaces a
-                  few forgotten items a day, one at a time — keep it on your
-                  Desk, or let it go.
-                </p>
-                <p style={p}>
-                  No streaks, no unread count, no badge demanding attention.
-                  Items you've already drifted past step aside so the rotation
-                  keeps reaching further back.
-                </p>
-              </>
-            }
-            shot="/marketing/drift.jpg"
-            alt="Drift mode: a single resurfaced card on a dark backdrop, with Let go and Keep on my desk actions"
-          />
-
-          <Feature
-            eyebrow="Desk"
-            title="What you're thinking about now"
-            body={
-              <p style={p}>
-                A pinboard for the handful of things currently live in your head.
-                Pin from anywhere — the grid, the reader, Drift, even an AI agent
-                — and unpin when it stops mattering. The Desk is deliberately
-                small; it's a working surface, not storage.
-              </p>
-            }
-            shot="/marketing/desk.jpg"
-            alt="The Desk: a pinboard of pinned cards including a quote, a note, an article and a colour study"
-            flip
-          />
-        </div>
-
-        {/* --------------------------------------------------------- reading */}
-        <div className="lp-wrap">
-          <Act label="Act three" title="Reading, and taking it with you" />
-
-          <Feature
             eyebrow="Reader"
-            title="Without the web attached"
+            title="Read without the clutter"
             body={
               <>
                 <p style={p}>
-                  Articles are archived on save and open in a clean reader — no
-                  banners, no consent walls, no layout shift. The text is stored
-                  in your database, so it survives the page going away.
+                  Openmind keeps a clean copy of every article you save. It opens
+                  without banners, pop-ups, or cookie walls, and it stays readable
+                  even if the original page disappears.
                 </p>
                 <p style={p}>
-                  Highlight a passage and it becomes its own quote card, linked
-                  back to the source. The line outlives the article.
+                  Highlight a line and it becomes its own quote card, linked back
+                  to where it came from.
                 </p>
               </>
             }
             shot="/marketing/reader.jpg"
             alt="The reader view showing an article with its summary, tags, highlighted passages and related items"
-          />
-
-          <Feature
-            eyebrow="Send to Kindle"
-            title="Read it on e-ink instead"
-            body={
-              <>
-                <p style={p}>
-                  Screens are where you save things; e-ink is where you actually
-                  read them. Openmind builds a proper EPUB — cover page, and a
-                  hero image where the article had one — and mails it to your
-                  Kindle.
-                </p>
-                <p style={p}>
-                  Delivery is queued and runs in the background, so the button
-                  returns instantly rather than blocking on SMTP. Everyone sets
-                  their own Kindle address, so one instance can serve a household.
-                </p>
-                <div className="lp-grid3" style={{ margin: "22px 0 16px" }}>
-                  <Panel label="One item" title="Send this article">
-                    A single save becomes a single EPUB. Straight from the reader
-                    toolbar.
-                  </Panel>
-                  <Panel label="A whole Lens" title="Your own periodical">
-                    A digest with one chapter per item — up to 25 — assembled
-                    from whatever the Lens currently matches.
-                  </Panel>
-                  <Panel label="On a schedule" title="Daily or weekly">
-                    Pick a cadence and it arrives on its own, containing only
-                    what's new since the last one. A quiet week sends nothing.
-                  </Panel>
-                </div>
-                <p style={{ ...p, color: tokens.color.inkFaintAlt, marginBottom: 0 }}>
-                  Needs outbound SMTP configured on your instance, plus your
-                  sender address approved in Amazon's personal-document settings.
-                </p>
-              </>
-            }
-          />
-        </div>
-
-        {/* ------------------------------------------------ bringing things in */}
-        <div className="lp-wrap">
-          <Act label="Act four" title="Bringing the world in" />
-
-          <Feature
-            eyebrow="Feeds"
-            title="RSS without an inbox"
-            body={
-              <>
-                <p style={p}>
-                  Subscribe to RSS or Atom and new items land in a{" "}
-                  <strong>river</strong> — searchable straight away, but not part
-                  of your library until you keep one. Nothing accumulates unread,
-                  because nothing was ever addressed to you.
-                </p>
-                <p style={p}>
-                  Feeds re-poll automatically every half hour from inside the
-                  same binary — no cron, no extra service — and entries are
-                  matched against what you've already saved, so re-polling never
-                  double-saves.
-                </p>
-              </>
-            }
-            shot="/marketing/feed.jpg"
-            alt="The feed river showing new unread items from subscribed feeds, each with a Keep action"
-          />
-
-          <Feature
-            eyebrow="Places"
-            title="Saved somewhere, put on a map"
-            body={
-              <>
-                <p style={p}>
-                  Save a video or post about somewhere and Openmind reads the
-                  place names out of the caption, geocodes them, and pins them on
-                  a map. A restaurant reel becomes three pins you can actually
-                  navigate to.
-                </p>
-                <p style={p}>
-                  Everything you've saved with a location collects into one map
-                  of the places you've been meaning to go.
-                </p>
-              </>
-            }
-            shot="/marketing/places.jpg"
-            alt="A map with cobalt pins marking coffee bars extracted from a saved reel's caption"
             flip
           />
 
           <Feature
-            eyebrow="Import"
-            title="Bring your existing library"
+            eyebrow="Drift"
+            title="The opposite of a reading backlog"
             body={
               <>
                 <p style={p}>
-                  Browser bookmarks, Pocket, Raindrop, Pinboard, Instapaper, an
-                  Omnivore zip, a CSV, or just a list of URLs. Raindrop.io also
-                  connects directly with an API test token — no export file
-                  needed, and collections become tags. Each new URL becomes a
-                  pending item and enriches in the background.
+                  Most read-later apps turn saving into a to-do list. Drift
+                  brings back a few forgotten saves each day, one at a time.
+                  Keep one on your Desk, or let it go.
+                </p>
+                <p style={p}>No streaks, no unread counts, no badges asking for attention.</p>
+              </>
+            }
+            shot="/marketing/drift.jpg"
+            alt="Drift: a single resurfaced card on a dark backdrop, with Let go and Keep on my desk actions"
+          />
+
+          <Feature
+            eyebrow="Desk"
+            title="Keep this week close"
+            body={
+              <p style={p}>
+                A small board for what's on your mind right now. Pin from
+                anywhere, from the library, the reader, or Drift, and unpin when
+                you're done. It stays small on purpose.
+              </p>
+            }
+            shot="/marketing/desk.jpg"
+            alt="The Desk: a board of pinned cards including a quote, a note, an article and a colour study"
+            flip
+          />
+
+          <Feature
+            eyebrow="Lenses"
+            title="Collections that fill themselves"
+            body={
+              <p style={p}>
+                A Lens is a saved search, not a folder. Set one up for a topic, a
+                colour, or a kind of thing, and new saves land in it on their own.
+                Nothing to file, nothing to maintain.
+              </p>
+            }
+            shot="/marketing/lens.jpg"
+            alt="A Lens named Typography showing the items its saved search currently matches"
+          />
+
+          <Feature
+            eyebrow="Import"
+            title="Bring your library with you"
+            body={
+              <>
+                <p style={p}>
+                  Moving from Pocket, Raindrop, Instapaper, Pinboard, or
+                  Omnivore? Upload your export, or your browser bookmarks, and
+                  everything is sorted in the background. Raindrop can connect
+                  directly, with no export file.
                 </p>
                 <p style={p}>
-                  URLs already in your library are skipped, so re-running an
-                  import is safe. And you can leave the same way you came: one
-                  click exports every item as JSON, archived text included.
+                  Links you already have are skipped, so importing twice is safe.
                 </p>
               </>
             }
             shot="/marketing/import.jpg"
             alt="The import screen listing supported formats including browser bookmarks, Pocket, Raindrop and Omnivore"
+            flip
           />
-        </div>
 
-        {/* --------------------------------------------------------- capture */}
-        <div className="lp-wrap">
-          <Act label="Act five" title="Save from wherever you are" />
-          <p style={{ ...prose, maxWidth: "62ch", margin: "14px 0 24px" }}>
-            <span style={p}>
-              Saves return instantly on every surface — enrichment always happens
-              after, never in the request. Each client is a thin capture layer;
-              all the logic lives server-side.
-            </span>
+          <p className="meta" style={{ margin: "36px 0 14px" }}>
+            And also
           </p>
-          <div className="lp-grid4">
-            <Panel label="Browser" title="Extension">
-              One-click page save, or right-click a selection or an image.
-              Quick-tag without leaving the page. Chrome, Edge, Brave, Firefox.
+          <div className="lp-grid3">
+            <Panel label="Places" title="Saved somewhere, put on a map">
+              Save a reel about a café and the places named in it are pinned on a
+              map you can come back to.
             </Panel>
-            <Panel label="Phone" title="Share sheet">
-              Share anything into Openmind from any app. Photos queue offline and
-              upload when you're back.
+            <Panel label="Feeds" title="Follow sites without an inbox">
+              New posts from the sites you follow flow past. Keep the ones worth
+              keeping; there's no unread count to clear.
             </Panel>
-            <Panel label="Desktop" title="Floating dock">
-              A hotkey for quick save and quick find, without switching windows.
-              Still in progress.
-            </Panel>
-            <Panel label="Anything else" title="HTTP API">
-              It's one <code style={code}>POST /api/items</code>. Scripts, shortcuts,
-              a watch complication — whatever you like.
+            <Panel label="AI assistants" title="Ask Claude about your library">
+              Connect Claude, or any app that supports MCP, and it can search,
+              save, and pin for you.
             </Panel>
           </div>
         </div>
 
-        {/* ------------------------------------------------------------- MCP */}
+        {/* ------------------------------------------------------- capture */}
         <div className="lp-wrap">
-          <Act label="Act six" title="Your agents get a key too" />
-          <div className="lp-grid2" style={{ marginTop: 22, alignItems: "start" }}>
-            <div>
-              <div style={prose}>
-                <p style={p}>
-                  Openmind speaks the{" "}
-                  <a href="https://modelcontextprotocol.io" style={link}>
-                    Model Context Protocol
+          <SectionHead
+            id="apps"
+            label="Everywhere you are"
+            title="Save it the moment you see it"
+          />
+          <div className="lp-grid3" style={{ marginTop: 24 }}>
+            <Panel label="Web" title="Your whole library" status={{ text: "Available", live: true }}>
+              Search, read, Drift, Desk, and Lenses, in any browser on any
+              computer.
+            </Panel>
+            <Panel label="iPhone" title="Share from any app" status={storeStatus(IOS_APP_URL)}>
+              Share from Safari, Photos, or anywhere else and it saves in place.
+              Photos added offline upload when you're back.
+              {IOS_APP_URL ? (
+                <>
+                  {" "}
+                  <a href={IOS_APP_URL} style={link}>
+                    Get it on the App Store
                   </a>
-                  , so Claude — or any MCP client — can work against your library
-                  directly. It's served by the same binary as everything else, at{" "}
-                  <code style={code}>/mcp</code>, with no extra process to run.
-                </p>
-                <p style={p}>
-                  So you can just ask:
-                </p>
-                <p
-                  className="serif"
-                  style={{
-                    fontStyle: "italic",
-                    fontSize: 17,
-                    lineHeight: 1.5,
-                    color: tokens.color.ink,
-                    borderLeft: `2px solid ${tokens.color.gold}`,
-                    paddingLeft: 14,
-                    margin: "0 0 14px",
-                  }}
-                >
-                  “Find that essay about latency I saved in March, pin it to my
-                  desk, and tag it reference.”
-                </p>
-                <p style={p}>
-                  Destructive tools are guarded — deleting an item refuses
-                  without explicit confirmation, so an agent has to check with
-                  you first. Reading Drift candidates doesn't consume your daily
-                  Drift.
-                </p>
-              </div>
-            </div>
-            <div>
-              <pre className="lp-pre" style={{ marginTop: 0 }}>
-                <code>{`claude mcp add --transport http openmind \\
-  https://your-instance.example.com/mcp \\
-  --header "Authorization: Bearer $TOKEN"`}</code>
-              </pre>
-              <p className="meta" style={{ margin: "18px 0 9px" }}>
-                14 tools
-              </p>
-              <ul className="lp-chips">
-                {MCP_TOOLS.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-              <p style={{ ...p, fontSize: 13.5, marginTop: 14, color: tokens.color.inkFaintAlt }}>
-                Plus a resource template for attaching an item's text without a
-                tool call, and a prompt that walks a client through search → read
-                → summarise.
-              </p>
-            </div>
+                </>
+              ) : null}
+            </Panel>
+            <Panel label="Browser extension" title="One click, any page" status={storeStatus(EXTENSION_URL)}>
+              Save the page you're on, or right-click a passage or an image.
+              Chrome, Edge, Brave, and Firefox.
+              {EXTENSION_URL ? (
+                <>
+                  {" "}
+                  <a href={EXTENSION_URL} style={link}>
+                    Add to your browser
+                  </a>
+                </>
+              ) : null}
+            </Panel>
           </div>
         </div>
 
-        {/* ------------------------------------------------------ self-hosting */}
+        {/* --------------------------------------------------------- trust */}
         <div className="lp-wrap">
-          <Act label="Act seven" title="Postgres, and one binary" />
-          <div className="lp-grid2" style={{ marginTop: 22, alignItems: "start" }}>
-            <div style={prose}>
-              <p style={p}>
-                No Redis, no message broker, no Python sidecar — and there never
-                will be. The API and its background workers are the same Go
-                binary; jobs live in Postgres. <code style={code}>docker compose up</code>{" "}
-                is the whole deployment.
-              </p>
-              <p style={p}>
-                Every table is scoped by user from the first migration, so a
-                single-user install is just an account that provisions itself.
-              </p>
-              <p style={p}>
-                <strong>AI is pluggable and never assumed.</strong> The default
-                provider does nothing at all, and the app stays fully usable —
-                manual tags, full-text search. Point it at a cheap hosted model,
-                any OpenAI-compatible endpoint, or a local Ollama when you want
-                summaries and semantic search. Providers form a fallback chain, so
-                a rate-limited one steps aside instead of failing the job.
-              </p>
-            </div>
-            <div>
-              <pre className="lp-pre" style={{ marginTop: 0 }}>
-                <code>{`git clone ${REPO.replace("https://", "")}
-cd open-mind && docker compose up -d
-open http://localhost:3000`}</code>
-              </pre>
-              <div className="lp-grid2" style={{ marginTop: 18, gap: 14 }}>
-                <Panel label="Licence" title="AGPL-3.0">
-                  Run it, modify it, keep it. If you offer it to others as a
-                  service, share your changes.
-                </Panel>
-                <Panel label="Your data" title="Export any time">
-                  Every item as JSON, archived text included. No lock-in by
-                  design.
-                </Panel>
-              </div>
-            </div>
+          <SectionHead id="trust" label="Yours, not ours" title="Private by default. Yours to take with you." />
+          <div className="lp-grid4" style={{ marginTop: 24 }}>
+            <Panel label="Privacy" title="No ads, no trackers">
+              No advertising, no analytics trackers, and your data is never sold.
+            </Panel>
+            <Panel label="Visibility" title="Only you can see it">
+              Your saves belong to your account alone. Nothing is shared or made
+              public.
+            </Panel>
+            <Panel label="Portability" title="Leave whenever you like">
+              Export your whole library as JSON, article text included. Delete
+              your account from Settings and it's gone.
+            </Panel>
+            <Panel label="Open source" title="Nothing hidden">
+              Every line of Openmind is public on{" "}
+              <a href={REPO} style={link}>
+                GitHub
+              </a>
+              .
+            </Panel>
           </div>
-          <p style={{ ...prose, margin: "26px 0 0" }}>
-            <a href={`${REPO}#quickstart`} className="lp-cta">
-              Read the self-hosting guide →
-            </a>
-          </p>
         </div>
 
-        <footer
-          style={{
-            borderTop: `1px solid ${tokens.color.hairline}`,
-            marginTop: 56,
-            padding: "26px 0 44px",
-          }}
-        >
-          <div
-            className="lp-wrap"
-            style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center" }}
-          >
-            <Mark size={22} />
-            <a href="/architecture" className="meta" style={{ color: "inherit" }}>
-              Architecture
+        {/* ------------------------------------------------------- pricing */}
+        <div className="lp-wrap">
+          <SectionHead
+            id="pricing"
+            label="Pricing"
+            title="Free while we're in early access"
+            lede="Use everything in Openmind at no cost while we build it out. Paid plans are on the way, and your library is always yours to export."
+          />
+          <div className="lp-plans">
+            <Plan
+              featured
+              name="Early access"
+              price="Free"
+              note="Everything in Openmind, hosted for you."
+              features={[
+                "AI summaries, tags, and colours on every save",
+                "Search by meaning, keyword, or colour",
+                "Reader, highlights, Drift, Desk, and Lenses",
+                "Import from Pocket, Raindrop, and more",
+                "No card needed",
+              ]}
+              cta={{ href: "/login", label: "Get started free" }}
+            />
+            <Plan
+              name="Pro"
+              price="Coming soon"
+              note="Paid plans arrive after early access."
+              features={[
+                "Everything in early access",
+                "Export your library at any time, on any plan",
+              ]}
+            />
+            <Plan
+              name="Self-hosted"
+              price="Free"
+              note="Prefer to run it yourself? Openmind is open source."
+              features={[
+                "Your server, your database",
+                "Bring your own AI provider, or none",
+                "AGPL-3.0 licence",
+              ]}
+              cta={{ href: SELF_HOST_GUIDE, label: "Self-hosting guide" }}
+            />
+          </div>
+        </div>
+
+        {/* ----------------------------------------------------------- FAQ */}
+        <div className="lp-wrap">
+          <SectionHead id="faq" label="FAQ" title="Questions" />
+          <div className="lp-faqs">
+            <Faq q="Is Openmind free?">
+              Yes, while we're in early access, and no card is needed. Paid plans
+              are coming. Whatever happens, you can export your whole library at
+              any time.
+            </Faq>
+            <Faq q="Is there an iPhone app?">
+              {IOS_APP_URL ? (
+                <>
+                  Yes.{" "}
+                  <a href={IOS_APP_URL} style={link}>
+                    Get it on the App Store
+                  </a>
+                  . Share from any app and it saves in place.
+                </>
+              ) : (
+                <>
+                  It's on its way to the App Store. Until then, the web app works
+                  in any browser, including on your phone.
+                </>
+              )}
+            </Faq>
+            <Faq q="What does the AI do with my saves?">
+              It reads each save to write a short summary, suggest tags, and pick
+              out colours and places. That happens after you save, so saving is
+              always instant. The AI provider receives the content it needs, not
+              who you are. More in the{" "}
+              <a href="/privacy" style={link}>
+                privacy policy
+              </a>
+              .
+            </Faq>
+            <Faq q="Can I bring my bookmarks from somewhere else?">
+              Yes: Pocket, Raindrop, Instapaper, Pinboard, Omnivore, browser
+              bookmarks, a CSV, or a plain list of links. Links you already have
+              are skipped.
+            </Faq>
+            <Faq q="Who can see what I save?">
+              Only you. There are no public profiles and no sharing, and nothing
+              you save is shown to anyone else.
+            </Faq>
+            <Faq q="Can I run Openmind on my own server?">
+              Yes. Openmind is open source under AGPL-3.0, and the{" "}
+              <a href={SELF_HOST_GUIDE} style={link}>
+                self-hosting guide
+              </a>{" "}
+              covers running it with Docker and your own AI provider.
+            </Faq>
+          </div>
+        </div>
+
+        {/* ----------------------------------------------------- final CTA */}
+        <div className="lp-wrap">
+          <div className="lp-band">
+            <h2 className="serif lp-h2" style={{ color: tokens.color.paper, margin: 0 }}>
+              Start keeping what you notice.
+            </h2>
+            <p style={{ ...prose, color: "rgba(244,240,230,.72)", margin: "12px 0 26px" }}>
+              Free during early access. No card needed.
+            </p>
+            <a href="/login" className="lp-cta lp-cta-light">
+              Get started free
             </a>
+          </div>
+        </div>
+
+        <footer className="lp-footer">
+          <div className="lp-wrap" style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
+            <Mark size={22} />
             <a href="/privacy" className="meta" style={{ color: "inherit" }}>
               Privacy
             </a>
             <a href="/terms" className="meta" style={{ color: "inherit" }}>
               Terms
             </a>
+            <a href="/architecture" className="meta" style={{ color: "inherit" }}>
+              Architecture
+            </a>
+            <a href={SELF_HOST_GUIDE} className="meta" style={{ color: "inherit" }}>
+              Self-host
+            </a>
             <a href={REPO} className="meta" style={{ color: "inherit" }}>
-              Source
+              GitHub
             </a>
             <span style={{ flex: 1 }} />
-            <span className="meta">AGPL-3.0</span>
+            <span className="meta">Open source · AGPL-3.0</span>
           </div>
         </footer>
       </main>
@@ -632,13 +613,5 @@ const prose = {
 } as const;
 
 const p = { margin: "0 0 12px" } as const;
-
-const code = {
-  fontFamily: tokens.font.mono,
-  fontSize: 13,
-  background: "rgba(28,26,22,.055)",
-  padding: "2px 5px",
-  borderRadius: 4,
-} as const;
 
 const link = { color: tokens.color.cobalt, textDecoration: "underline" } as const;
