@@ -34,6 +34,7 @@ apps/mobile/     Expo — share-sheet-first capture
 apps/dock/       Tauri floating dock (P2)
 packages/api-client/  TS client GENERATED from openapi.yaml — never edit by hand
 packages/ui/          shared React components + design tokens
+marketing/videos/     launch + feature videos (HyperFrames; not in the pnpm workspace)
 openapi.yaml     THE contract — single source of truth
 ```
 

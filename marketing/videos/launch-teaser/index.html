@@ -1,0 +1,278 @@
+<!doctype html>
+<!--
+  Openmind launch teaser, ~22 s at 1920x1080.
+  Five scenes: hook, save, find, Drift, end card. Screenshots come straight from
+  the landing page's assets (apps/web/public/marketing) so the video and the site
+  never drift apart.
+-->
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="brand.css" />
+    <style>
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+      }
+
+      /* ---- shared scene layout ---- */
+      .split {
+        display: grid;
+        grid-template-columns: 560px 1040px;
+        gap: 80px;
+        align-items: center;
+        padding: 0 120px;
+        height: 100%;
+      }
+      .copy .meta {
+        margin-bottom: 26px;
+      }
+      .copy .headline {
+        font-size: 92px;
+      }
+      .copy .body {
+        font: 400 32px/1.5 var(--font-sans);
+        color: var(--ink-muted);
+        margin-top: 30px;
+      }
+      .split .shot {
+        width: 1040px;
+        height: 650px;
+      }
+
+      /* ---- 1. hook ---- */
+      #hook {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      #hook .headline {
+        font-size: 136px;
+        margin: 34px 0 56px;
+      }
+      #hook .word {
+        display: inline-block;
+        margin: 0 0.12em;
+      }
+
+      /* ---- 2. save ---- */
+      .chips {
+        display: flex;
+        gap: 14px;
+        margin-top: 40px;
+      }
+      .chip {
+        font: 500 28px/1 var(--font-mono);
+        letter-spacing: 0.04em;
+        color: var(--ink);
+        background: var(--card);
+        border: 1px solid rgba(28, 26, 22, 0.14);
+        padding: 14px 20px;
+        border-radius: 40px;
+      }
+
+      /* ---- 3. find ---- */
+      #find .dots {
+        margin-top: 44px;
+      }
+      #swatch {
+        outline: 4px solid rgba(27, 63, 209, 0.25);
+        outline-offset: 6px;
+      }
+
+      /* ---- 4. drift ---- */
+      #drift {
+        background: var(--ink);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      #drift .meta {
+        color: var(--gold);
+      }
+      #drift .headline {
+        font-size: 84px;
+        color: var(--paper);
+        margin: 18px 0 44px;
+      }
+      #drift .shot {
+        width: 1088px;
+        height: 680px;
+        border-color: rgba(244, 240, 230, 0.12);
+        box-shadow: 0 60px 140px -40px rgba(0, 0, 0, 0.9);
+      }
+
+      /* ---- 5. end card ---- */
+      #end {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      #end .mark {
+        width: 150px;
+        height: 150px;
+        border-radius: 35px;
+      }
+      #end .wordmark {
+        font: 600 112px/1 var(--font-serif);
+        letter-spacing: -0.02em;
+        margin-top: 40px;
+      }
+      #end .headline {
+        font-size: 56px;
+        font-weight: 400;
+        color: var(--ink-muted);
+        margin-top: 26px;
+      }
+      #end .meta {
+        margin-top: 64px;
+        color: var(--ink-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="22"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- 1. hook (0 – 4.5 s) -->
+      <section id="hook" class="clip" data-start="0" data-duration="4.5" data-track-index="0">
+        <p class="meta" id="hook-meta">A commonplace book for everything you notice</p>
+        <h1 class="headline">
+          <span class="word">A</span><span class="word">home</span><span class="word">for</span><span class="word">everything</span><br />
+          <span class="word">worth</span><span class="word">keeping.</span>
+        </h1>
+        <div class="dots">
+          <span class="dot" style="background: var(--cobalt)"></span>
+          <span class="dot" style="background: var(--terracotta)"></span>
+          <span class="dot" style="background: var(--gold)"></span>
+          <span class="dot" style="background: var(--green)"></span>
+          <span class="dot" style="background: var(--ink)"></span>
+        </div>
+      </section>
+
+      <!-- 2. save (4.5 – 9 s) -->
+      <section id="save" class="clip" data-start="4.5" data-duration="4.5" data-track-index="0">
+        <div class="split">
+          <div class="copy">
+            <p class="meta">Save from anywhere</p>
+            <h2 class="headline">Save it in a second.</h2>
+            <p class="body">From your browser, your phone, or a quick note. Openmind does the filing.</p>
+            <div class="chips">
+              <span class="chip">Link</span>
+              <span class="chip">Note</span>
+              <span class="chip">Quote</span>
+              <span class="chip">Photo</span>
+            </div>
+          </div>
+          <img
+            class="shot"
+            src="assets/marketing/the-mind.jpg"
+            alt="The Openmind library"
+          />
+        </div>
+      </section>
+
+      <!-- 3. find (9 – 13.5 s) -->
+      <section id="find" class="clip" data-start="9" data-duration="4.5" data-track-index="0">
+        <div class="split">
+          <div class="copy">
+            <p class="meta">Find it by a fragment</p>
+            <h2 class="headline">Remember the blue one?</h2>
+            <p class="body">Search by a word, a topic, or a colour.</p>
+            <div class="dots">
+              <span class="dot" id="swatch" style="background: var(--cobalt)"></span>
+              <span class="dot" style="background: var(--terracotta)"></span>
+              <span class="dot" style="background: var(--gold)"></span>
+              <span class="dot" style="background: var(--green)"></span>
+            </div>
+          </div>
+          <img
+            class="shot"
+            src="assets/marketing/search-colour.jpg"
+            alt="Colour search filtering the library to blue items"
+          />
+        </div>
+      </section>
+
+      <!-- 4. drift (13.5 – 17.5 s) -->
+      <section id="drift" class="clip" data-start="13.5" data-duration="4" data-track-index="0">
+        <p class="meta">Drift</p>
+        <h2 class="headline">A few forgotten saves, every day.</h2>
+        <img class="shot" src="assets/marketing/drift.jpg" alt="Drift resurfacing one saved card" />
+      </section>
+
+      <!-- 5. end card (17.5 – 22 s) -->
+      <section id="end" class="clip" data-start="17.5" data-duration="4.5" data-track-index="0">
+        <img class="mark" src="assets/marketing/mark.svg" alt="" />
+        <p class="wordmark">Openmind</p>
+        <p class="headline">Save anything. Find it by a fragment.</p>
+        <p class="meta">Free during early access · openmind.gilla.fun</p>
+      </section>
+    </div>
+
+    <script>
+      // One paused root timeline; every position below is absolute film time (s).
+      const tl = gsap.timeline({ paused: true });
+      const rise = { opacity: 0, y: 40 };
+      const settle = { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" };
+
+      // Each scene fades in at its start and out just before its end.
+      function scene(sel, start, end, { fadeOut = true } = {}) {
+        tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out" }, start);
+        if (fadeOut) tl.to(sel, { opacity: 0, duration: 0.35, ease: "power1.in" }, end - 0.35);
+      }
+
+      // 1. hook: on screen from frame 0, because frame 0 is the thumbnail on
+      // social players. It settles into place rather than entering from nothing.
+      tl.to("#hook", { opacity: 0, duration: 0.35, ease: "power1.in" }, 4.5 - 0.35);
+      tl.fromTo("#hook .headline", { scale: 1.04 }, { scale: 1, duration: 1.6, ease: "power2.out" }, 0);
+      tl.fromTo(
+        "#hook .dot",
+        { scale: 0 },
+        { scale: 1, duration: 0.45, ease: "back.out(2.2)", stagger: 0.08 },
+        0.6,
+      );
+
+      // 2. save
+      scene("#save", 4.5, 9);
+      tl.fromTo("#save .copy > *", rise, { ...settle, stagger: 0.12 }, 4.65);
+      tl.fromTo("#save .chip", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)", stagger: 0.14 }, 5.5);
+      tl.fromTo("#save .shot", { opacity: 0, y: 90, scale: 0.96 }, { opacity: 1, y: 0, scale: 0.98, duration: 0.9, ease: "power3.out" }, 4.8);
+      tl.to("#save .shot", { scale: 1.02, duration: 3.3, ease: "none" }, 5.7);
+
+      // 3. find
+      scene("#find", 9, 13.5);
+      tl.fromTo("#find .copy > *", rise, { ...settle, stagger: 0.12 }, 9.15);
+      tl.fromTo("#find .shot", { opacity: 0, x: 90 }, { opacity: 1, x: 0, duration: 0.9, ease: "power3.out" }, 9.3);
+      tl.fromTo("#swatch", { scale: 1 }, { scale: 1.45, duration: 0.5, ease: "back.out(2.5)" }, 10.6);
+      tl.to("#find .shot", { scale: 1.03, duration: 3.2, ease: "none" }, 10.2);
+
+      // 4. drift
+      scene("#drift", 13.5, 17.5);
+      tl.fromTo("#drift .meta, #drift .headline", rise, { ...settle, stagger: 0.12 }, 13.65);
+      tl.fromTo("#drift .shot", { opacity: 0, y: 60, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 1, ease: "power3.out" }, 13.9);
+
+      // 5. end card (holds to the last frame)
+      scene("#end", 17.5, 22, { fadeOut: false });
+      tl.fromTo("#end .mark", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.8)" }, 17.65);
+      tl.fromTo("#end .wordmark, #end .headline, #end .meta", rise, { ...settle, stagger: 0.15 }, 18.0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

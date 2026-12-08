@@ -1,0 +1,72 @@
+<!doctype html>
+<!--
+  __ID__: say what this video is for. Created from _template.html by new-video.sh.
+  One scene to start from. Add scenes as more .clip sections with their own
+  data-start / data-duration, and animate them on the timeline below.
+-->
+<html lang="en" data-resolution="__SHAPE__">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="brand.css" />
+    <style>
+      html,
+      body {
+        width: __W__px;
+        height: __H__px;
+      }
+      #intro {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 40px;
+        padding: 0 15%;
+        text-align: center;
+      }
+      /* Portrait: keep text in the upper third, 200px in from each side.
+         TikTok, Reels and Shorts cover the edges and lower right with their
+         own buttons, and check flags text underneath them. */
+      html[data-resolution="portrait"] #intro {
+        justify-content: flex-start;
+        padding: 300px 200px 0;
+      }
+      #intro .headline {
+        font-size: 96px;
+      }
+      #intro .shot {
+        width: min(1040px, 100%);
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="__ID__"
+      data-start="0"
+      data-duration="6"
+      data-width="__W__"
+      data-height="__H__"
+    >
+      <section id="intro" class="clip" data-start="0" data-duration="6" data-track-index="0">
+        <p class="meta">Feature name</p>
+        <h1 class="headline">One line that says what it does.</h1>
+        <img class="shot" src="assets/marketing/lens.jpg" alt="A Lens in the Openmind library" />
+      </section>
+    </div>
+
+    <script>
+      // One paused root timeline; positions are absolute film time in seconds.
+      const tl = gsap.timeline({ paused: true });
+      // The headline is on screen at 0 s: frame 0 is the thumbnail on social players.
+      tl.fromTo("#intro .headline", { scale: 1.04 }, { scale: 1, duration: 1.4, ease: "power2.out" }, 0);
+      tl.fromTo("#intro .shot", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out" }, 0.4);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["__ID__"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

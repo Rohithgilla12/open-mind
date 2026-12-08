@@ -1,0 +1,3 @@
+# Rendered videos and HyperFrames local state (check reports, snapshots, history).
+renders/
+.hyperframes/
