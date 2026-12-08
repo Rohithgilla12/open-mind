@@ -8,6 +8,6 @@
     "check": "HYPERFRAMES_NO_TELEMETRY=1 npx --yes hyperframes@0.10.22 check",
     "snapshot": "HYPERFRAMES_NO_TELEMETRY=1 npx --yes hyperframes@0.10.22 snapshot",
     "render": "HYPERFRAMES_NO_TELEMETRY=1 npx --yes hyperframes@0.10.22 render",
-    "share": "npx --yes hyperframes@0.10.22 share"
+    "share": "HYPERFRAMES_NO_TELEMETRY=1 npx --yes hyperframes@0.10.22 share"
   }
 }

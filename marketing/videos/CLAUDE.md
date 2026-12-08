@@ -52,19 +52,24 @@ MP4.
 
 ## Commands
 
+Run these from `marketing/videos/`. Each command takes the video's folder
+(`launch-teaser` here); without it they look for an `index.html` at this level,
+which does not exist. Prefix direct `npx hyperframes` calls with
+`HYPERFRAMES_NO_TELEMETRY=1`; the npm scripts already set it.
+
 ```bash
-npm run dev          # human-operated foreground preview (blocks until stopped)
-npx hyperframes preview --background  # agent-safe persistent Studio preview
-npx hyperframes preview --status      # verify the persistent preview is listening
-npx hyperframes preview --stop        # stop it when review is finished
-npx hyperframes memory --json         # what the person asked agents to remember, on every project
-npm run check        # lint + runtime + layout + motion + contrast (one command)
-npx hyperframes snapshot --at 1,3,5  # PNG frames at those seconds, to look at before rendering
-npm run render       # render to MP4
-npm run share        # share a rendered video for review and get a link
-npx hyperframes lint --verbose  # include info-level findings
-npx hyperframes lint --json     # machine-readable output for CI
-npx hyperframes docs <topic> # reference docs in terminal
+npm run dev -- launch-teaser         # human-operated foreground preview (blocks until stopped)
+npx hyperframes preview launch-teaser --background  # agent-safe persistent Studio preview
+npx hyperframes preview launch-teaser --status      # verify the persistent preview is listening
+npx hyperframes preview launch-teaser --stop        # stop it when review is finished
+npx hyperframes memory --json        # what the person asked agents to remember, on every project
+npm run check -- launch-teaser       # lint + runtime + layout + motion + contrast (one command)
+npm run snapshot -- launch-teaser --at 1,3,5  # PNG frames at those seconds, to look at before rendering
+npm run render -- launch-teaser -o renders/launch-teaser.mp4  # render to MP4
+npm run share                        # share a rendered video for review and get a link
+npx hyperframes lint launch-teaser --verbose  # include info-level findings
+npx hyperframes lint launch-teaser --json     # machine-readable output for CI
+npx hyperframes docs <topic>         # reference docs in terminal
 ```
 
 > **Agents must use `npx hyperframes preview --background` for Studio handoff.** It opens
