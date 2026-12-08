@@ -1,0 +1,13 @@
+{
+  "name": "openmind-videos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "new": "sh new-video.sh",
+    "dev": "HYPERFRAMES_NO_TELEMETRY=1 npx --yes hyperframes@0.10.22 preview",
+    "check": "HYPERFRAMES_NO_TELEMETRY=1 npx --yes hyperframes@0.10.22 check",
+    "snapshot": "HYPERFRAMES_NO_TELEMETRY=1 npx --yes hyperframes@0.10.22 snapshot",
+    "render": "HYPERFRAMES_NO_TELEMETRY=1 npx --yes hyperframes@0.10.22 render",
+    "share": "HYPERFRAMES_NO_TELEMETRY=1 npx --yes hyperframes@0.10.22 share"
+  }
+}

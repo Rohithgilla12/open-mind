@@ -270,6 +270,11 @@
   seam) only if the per-page seam proves annoying against a real 50-card page.
 
 ## Done (recent)
+- **Launch and feature videos (2026-12-08).** `marketing/videos/` is a
+  HyperFrames project (CLI pinned to 0.10.22), outside the pnpm workspace and
+  CI. One folder per video; `npm run new -- <name> [portrait|square]` scaffolds
+  one. `launch-teaser/` is a silent 22 s 1920×1080 cut. Still to do: a music
+  bed, and a re-render once `apps/web/public/marketing/*.jpg` are retaken.
 - **Deployed to prod 2026-12-05 — App Store readiness (PR #75) and Jev Phases
   2 to 4 (PRs #72 to #74).** api rebuilt first (migrations 0024 to 0026 ran on
   boot), then web, then `cloudflared` restarted. The first web build failed

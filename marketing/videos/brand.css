@@ -1,0 +1,89 @@
+/* Openmind brand for video. Shared by every composition in this project.
+   Canonical values live in packages/ui/src/tokens.ts and docs/design/README.md;
+   if these drift from there, those win. */
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,wght@0,400;0,600;1,400;1,600&display=block");
+
+:root {
+  --canvas: #e4ddcd;
+  --paper: #f4f0e6;
+  --panel: #ebe5d7;
+  --card: #fcfbf6;
+  --ink: #1c1a16;
+  --ink-muted: #57534a;
+  --ink-faint: #a39c8b;
+  --hairline: rgba(28, 26, 22, 0.11);
+  --cobalt: #1b3fd1;
+  --cobalt-deep: #17206b;
+  --terracotta: #c24a2e;
+  --gold: #e0b23a;
+  --green: #2e7d5b;
+  --note: #fbf4d8;
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Each composition sets html/body width and height to its own canvas
+   (1920x1080 landscape, 1080x1920 portrait, ...). */
+html,
+body {
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* A full-frame scene. Timed by data-start / data-duration. */
+.clip {
+  position: absolute;
+  inset: 0;
+}
+
+/* Mono metadata label, as on cards and the landing page. On screen the app's
+   ink-faint is too light to read at video distance (2:1 on canvas), so video
+   labels use ink-muted. 28px is the phone-legible floor at 1080p. */
+.meta {
+  font: 500 28px/1.4 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+/* Big editorial headline: Newsreader italic. */
+.headline {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+/* Product screenshot in a soft frame. */
+.shot {
+  display: block;
+  border-radius: 22px;
+  border: 1px solid rgba(28, 26, 22, 0.13);
+  box-shadow:
+    0 4px 12px rgba(28, 26, 22, 0.06),
+    0 60px 120px -50px rgba(28, 26, 22, 0.55);
+}
+
+/* The signature palette dots every card carries. */
+.dots {
+  display: flex;
+  gap: 22px;
+}
+
+.dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(28, 26, 22, 0.15);
+}
