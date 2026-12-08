@@ -185,7 +185,11 @@ export default function WelcomePage() {
     <>
       <header className="lp-header">
         <div className="lp-wrap lp-header-row">
-          <a href="/" style={{ display: "flex", alignItems: "center", gap: 10, color: "inherit", textDecoration: "none" }}>
+          <a
+            href="/"
+            aria-label="Openmind home"
+            style={{ display: "flex", alignItems: "center", gap: 10, color: "inherit", textDecoration: "none" }}
+          >
             <Mark />
             <span className="serif lp-wordmark">Openmind</span>
           </a>
