@@ -51,6 +51,15 @@ type Pipeline struct {
 	// capture is a no-op. Wired from jev.FromEnv() in cmd/openmind; never on
 	// the POST /items path — only after extract on the enrich worker.
 	Jev JevClient
+	// Gate decides whether an item may use AI. When it refuses, extraction is
+	// kept and the item ends "held" with no AI call made; releasing it later
+	// re-runs the pipeline. Nil allows every item (billing off).
+	Gate AIGate
+}
+
+// AIGate is the billing check made before any per-item AI call.
+type AIGate interface {
+	AllowAI(ctx context.Context, userID, itemID uuid.UUID) (bool, error)
 }
 
 // httpClient returns the pipeline's HTTP client, defaulting to a SafeHTTPClient
@@ -156,13 +165,18 @@ func (p *Pipeline) Run(ctx context.Context, userID, itemID uuid.UUID) error {
 
 // runNote enriches a note item (no URL): it skips extraction, classifies as a
 // note, derives the title from the first line of the body, and runs the shared
-// summarise/tag/embed path over the note text.
+// summarise/tag/embed path over the note text. Quote cards also have no URL
+// and take this path, but keep their "quote" card type.
 func (p *Pipeline) runNote(ctx context.Context, userID uuid.UUID, item db.Item) error {
 	q := p.Store.Queries
 	title := noteTitle(item.Body)
+	cardType := "note"
+	if item.CardType == "quote" {
+		cardType = "quote"
+	}
 	if err := q.UpdateItemExtraction(ctx, db.UpdateItemExtractionParams{
 		UserID: userID, ID: item.ID,
-		Title: title, Body: item.Body, LeadImageUrl: "", CardType: "note",
+		Title: title, Body: item.Body, LeadImageUrl: "", CardType: cardType,
 	}); err != nil {
 		return fmt.Errorf("saving note metadata: %w", err)
 	}
@@ -248,6 +262,16 @@ func assetIDFromURL(leadImageURL string) (uuid.UUID, bool) {
 // itemURL is the saved source URL (may be empty for notes).
 func (p *Pipeline) enrichText(ctx context.Context, userID, itemID uuid.UUID, itemURL, title, body string) error {
 	q := p.Store.Queries
+	// The gate comes before liveCapture: that TypeSafe call is AI too.
+	if p.Gate != nil {
+		allowed, err := p.Gate.AllowAI(ctx, userID, itemID)
+		if err != nil {
+			return fmt.Errorf("checking AI allowance: %w", err)
+		}
+		if !allowed {
+			return q.SetItemStatus(ctx, db.SetItemStatusParams{UserID: userID, ID: itemID, Status: "held"})
+		}
+	}
 	p.liveCapture(ctx, userID, itemID, itemURL, title, body)
 
 	summary, err := p.AI.Summarise(ctx, title, body)

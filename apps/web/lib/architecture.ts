@@ -5,7 +5,7 @@
 // Keeping content as data — rather than buried in JSX — is what makes the page
 // cheap to maintain, and lets us unit-test it without a DOM.
 
-export const LAST_UPDATED = "2026-12-05";
+export const LAST_UPDATED = "2026-12-10";
 
 export type Principle = { title: string; body: string };
 export type PipelineStage = { name: string; note: string };
@@ -42,6 +42,7 @@ export const principles: Principle[] = [
 export const pipelineStages: PipelineStage[] = [
   { name: "extract", note: "readability · trafilatura · domdistiller; PDF via go-pdfium and documents via anydoc, both on wazero WASM" },
   { name: "classify", note: "card type — article, product, book, recipe, video, tweet, image, note, quote, repo" },
+  { name: "ai allowance", note: "hosted billing only — past a free account's 200 AI-enriched items (and for feed items on free) the save is kept with its extraction and parked as held; subscribing re-queues held items at low priority" },
   { name: "jev capture", note: "optional TypeSafe Jev — after extract, apply high-confidence tags / suggest mid-confidence chips behind OPENMIND_TYPESAFE_API_KEY + user opt-in; POST /items never waits" },
   { name: "summarise", note: "AI adapter — short summary + tags, cheap tier only" },
   { name: "embed", note: "pgvector embedding for semantic + colour search" },
@@ -68,6 +69,7 @@ export const stack: StackRow[] = [
   { layer: "AI", choice: "Gemini · OpenAI-compatible · noop", why: "Ordered fallback chain behind one adapter interface." },
   { layer: "Decisions (optional)", choice: "TypeSafe Jev", why: "Calibrated judgments on capture (tags/chips), opt-in Lens/search re-ranking, and daily Drift candidate scoring behind OPENMIND_TYPESAFE_API_KEY + AI-assisted organisation." },
   { layer: "Auth", choice: "Clerk or bearer device keys", why: "AUTH_MODE picks one; token mode keeps self-hosting free of any third party. In Clerk mode, deleting an account also deletes its Clerk identity through the Backend API (CLERK_SECRET_KEY)." },
+  { layer: "Billing (hosted only)", choice: "RevenueCat", why: "One entitlement across App Store, Google Play, and web checkout. The API keeps its own copy of the plan, re-read from RevenueCat on every webhook, and enforces the free allowance itself. Off unless REVENUECAT_* is set, so self-hosting stays unlimited." },
   { layer: "Notifications", choice: "Postgres outbox · Expo push · e-mail", why: "At-least-once delivery with no broker; every channel is opt-in." },
   { layer: "Geocoding", choice: "Google Places or Nominatim (optional)", why: "Turns places named in a video into map pins; unset means places store by name only." },
   { layer: "Reel media", choice: "yt-dlp + ffmpeg (opt-in build)", why: "Samples video frames for on-screen place names; off unless the image is built with it." },

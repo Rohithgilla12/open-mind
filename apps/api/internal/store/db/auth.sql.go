@@ -92,7 +92,7 @@ func (q *Queries) CreateDeviceLink(ctx context.Context, arg CreateDeviceLinkPara
 const createUserFromClerk = `-- name: CreateUserFromClerk :one
 INSERT INTO users (clerk_user_id, email) VALUES ($1, $2)
 ON CONFLICT (clerk_user_id) DO UPDATE SET clerk_user_id = users.clerk_user_id
-RETURNING id, created_at, clerk_user_id, email
+RETURNING id, created_at, clerk_user_id, email, plan, plan_expires_at, plan_store, plan_synced_at
 `
 
 type CreateUserFromClerkParams struct {
@@ -108,6 +108,10 @@ func (q *Queries) CreateUserFromClerk(ctx context.Context, arg CreateUserFromCle
 		&i.CreatedAt,
 		&i.ClerkUserID,
 		&i.Email,
+		&i.Plan,
+		&i.PlanExpiresAt,
+		&i.PlanStore,
+		&i.PlanSyncedAt,
 	)
 	return i, err
 }
@@ -177,7 +181,7 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, 
 }
 
 const getUserByClerkID = `-- name: GetUserByClerkID :one
-SELECT id, created_at, clerk_user_id, email FROM users WHERE clerk_user_id = $1
+SELECT id, created_at, clerk_user_id, email, plan, plan_expires_at, plan_store, plan_synced_at FROM users WHERE clerk_user_id = $1
 `
 
 func (q *Queries) GetUserByClerkID(ctx context.Context, clerkUserID pgtype.Text) (User, error) {
@@ -188,6 +192,10 @@ func (q *Queries) GetUserByClerkID(ctx context.Context, clerkUserID pgtype.Text)
 		&i.CreatedAt,
 		&i.ClerkUserID,
 		&i.Email,
+		&i.Plan,
+		&i.PlanExpiresAt,
+		&i.PlanStore,
+		&i.PlanSyncedAt,
 	)
 	return i, err
 }

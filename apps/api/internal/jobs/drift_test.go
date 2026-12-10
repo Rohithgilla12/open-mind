@@ -87,7 +87,7 @@ func seedDriftCandidate(t *testing.T, s *store.Store, title, body string, create
 func TestScanDriftScores_NoopWithoutJev(t *testing.T) {
 	s := newDriftScoreTestStore(t)
 	enableDriftAI(t, s)
-	rc, err := jobs.NewRiverClient(s.Pool, &enrich.Pipeline{Store: s}, nil, jobs.KindleDeps{}, jobs.NotifyDeps{}, nil, reelmedia.ModeThumbnail, nil, false, "")
+	rc, err := jobs.NewRiverClient(s.Pool, &enrich.Pipeline{Store: s}, nil, jobs.KindleDeps{}, jobs.NotifyDeps{}, nil, reelmedia.ModeThumbnail, nil, false, "", nil)
 	if err != nil {
 		t.Fatalf("river: %v", err)
 	}
@@ -107,7 +107,7 @@ func TestScanDriftScores_NoopWithoutJev(t *testing.T) {
 func TestScanDriftScores_EnqueuesOptedInUsers(t *testing.T) {
 	s := newDriftScoreTestStore(t)
 	enableDriftAI(t, s)
-	rc, err := jobs.NewRiverClient(s.Pool, &enrich.Pipeline{Store: s}, nil, jobs.KindleDeps{}, jobs.NotifyDeps{}, nil, reelmedia.ModeThumbnail, nil, false, "")
+	rc, err := jobs.NewRiverClient(s.Pool, &enrich.Pipeline{Store: s}, nil, jobs.KindleDeps{}, jobs.NotifyDeps{}, nil, reelmedia.ModeThumbnail, nil, false, "", nil)
 	if err != nil {
 		t.Fatalf("river: %v", err)
 	}

@@ -78,6 +78,19 @@ With `AUTH_MODE=clerk`, `/login` renders Clerk's hosted `<SignIn/>` instead of t
 
 **Signup policy** (open / invite-only / allowlist) is a Clerk-dashboard setting, not something this app configures — see Clerk's **User & Authentication** settings.
 
+### Billing (hosted instance only)
+
+Self-hosters can skip this: with `REVENUECAT_SECRET_KEY` and `REVENUECAT_WEBHOOK_AUTH` unset, billing is off and every account is unlimited.
+
+The hosted instance sells Openmind Pro through RevenueCat. Billing switches on only when both variables are set on the `api` and `AUTH_MODE=clerk`. A half-set or token-mode configuration logs why billing stayed off and starts normally.
+
+| Variable | Service | Where it comes from |
+|---|---|---|
+| `REVENUECAT_SECRET_KEY` | `api` | RevenueCat → **Project settings → API keys** → secret v1 key. Used to read and delete RevenueCat customers |
+| `REVENUECAT_WEBHOOK_AUTH` | `api` | The exact **Authorization header value** you set on the RevenueCat webhook, whose URL is `https://<your-host>/api/billing/webhook` |
+
+With billing on, a free account gets AI enrichment for 200 library items. Later saves still land, with status `held`: extraction runs, and summary, tags, and semantic search wait until the account is on Pro. RSS feed items get no AI on the free plan. When a user subscribes, their held items are re-queued in chunks of 100 on a one-worker `release` queue, with an hourly sweep as a safety net.
+
 **Preserving an existing library when you cut over:** if you already have a single-user (token-mode) library and switch that instance to Clerk, your existing items are owned by the auto-provisioned dev user, not your new Clerk identity. Map them with a one-off SQL statement after your first Clerk sign-in (so `users` has a row with your `clerk_user_id`):
 
 ```sql

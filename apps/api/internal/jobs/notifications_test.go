@@ -489,7 +489,7 @@ func TestScanNotificationsEnqueuesOneFlushPerDueUser(t *testing.T) {
 	if _, err := s.Pool.Exec(ctx, `TRUNCATE river_job CASCADE`); err != nil {
 		t.Fatalf("truncate river_job: %v", err)
 	}
-	rc, err := NewRiverClient(s.Pool, nil, nil, KindleDeps{}, NotifyDeps{}, nil, reelmedia.ModeThumbnail, nil, false, "")
+	rc, err := NewRiverClient(s.Pool, nil, nil, KindleDeps{}, NotifyDeps{}, nil, reelmedia.ModeThumbnail, nil, false, "", nil)
 	if err != nil {
 		t.Fatalf("river client: %v", err)
 	}

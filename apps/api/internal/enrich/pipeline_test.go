@@ -352,3 +352,27 @@ func (failingExtractor) Name() string { return "failing" }
 func (failingExtractor) Extract(context.Context, string) (enrich.Extraction, error) {
 	return enrich.Extraction{}, fmt.Errorf("extractor must not be called for notes")
 }
+
+func TestPipelineQuoteKeepsCardType(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	userID := uuid.New()
+	if err := s.Queries.EnsureUser(ctx, userID); err != nil {
+		t.Fatalf("ensure user: %v", err)
+	}
+	quote, err := s.Queries.CreateQuoteItem(ctx, db.CreateQuoteItemParams{UserID: userID, Body: "The map is not the territory.\nKorzybski"})
+	if err != nil {
+		t.Fatalf("create quote: %v", err)
+	}
+	p := &enrich.Pipeline{Store: s, AI: ai.NewFake(), Extractor: enrich.NewTrafilatura(nil)}
+	if err := p.Run(ctx, userID, quote.ID); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	got, _ := s.Queries.GetItem(ctx, db.GetItemParams{UserID: userID, ID: quote.ID})
+	if got.CardType != "quote" {
+		t.Errorf("card_type = %q, want quote", got.CardType)
+	}
+	if got.Status != "enriched" {
+		t.Errorf("status = %q, want enriched", got.Status)
+	}
+}

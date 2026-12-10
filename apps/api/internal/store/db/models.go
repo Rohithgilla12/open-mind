@@ -93,6 +93,7 @@ type Item struct {
 	BodyMarkdown   pgtype.Text
 	DriftScore     pgtype.Float4
 	DriftScoredAt  pgtype.Timestamptz
+	QueuedAt       pgtype.Timestamptz
 }
 
 type ItemEmbedding struct {
@@ -190,10 +191,14 @@ type PushDevice struct {
 }
 
 type User struct {
-	ID          uuid.UUID
-	CreatedAt   pgtype.Timestamptz
-	ClerkUserID pgtype.Text
-	Email       string
+	ID            uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+	ClerkUserID   pgtype.Text
+	Email         string
+	Plan          string
+	PlanExpiresAt pgtype.Timestamptz
+	PlanStore     string
+	PlanSyncedAt  pgtype.Timestamptz
 }
 
 type UserSetting struct {

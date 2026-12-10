@@ -32,9 +32,17 @@ func (s *Server) GetAccount(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not fetch account")
 		return
 	}
+	plan, err := s.accountPlan(ctx, userID(ctx))
+	if err != nil {
+		slog.Error("fetching account plan", "err", err)
+		writeError(w, http.StatusInternalServerError, "could not fetch account")
+		return
+	}
 	out := Account{
+		Id:         userID(ctx),
 		ItemCount:  row.ItemCount,
 		AssetBytes: row.AssetBytes,
+		Plan:       plan,
 	}
 	if row.Email != "" {
 		email := row.Email
@@ -127,6 +135,13 @@ func (s *Server) deleteAccountRows(ctx context.Context, uid uuid.UUID) ([]uuid.U
 	if clerkID.Valid && s.auth.ClerkSecretKey != "" {
 		if _, err := s.riverClient.InsertTx(ctx, tx, jobs.DeleteClerkUserArgs{ClerkUserID: clerkID.String}, nil); err != nil {
 			return nil, fmt.Errorf("enqueueing clerk identity deletion: %w", err)
+		}
+	}
+	// Removes our record at RevenueCat. It can't cancel a store subscription;
+	// the clients tell the user to cancel it in their store settings.
+	if s.auth.Billing.Enabled() {
+		if _, err := s.riverClient.InsertTx(ctx, tx, jobs.DeleteRevenueCatSubscriberArgs{AppUserID: uid.String()}, nil); err != nil {
+			return nil, fmt.Errorf("enqueueing revenuecat customer deletion: %w", err)
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {

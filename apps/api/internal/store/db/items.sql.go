@@ -46,7 +46,7 @@ func (q *Queries) CountDriftCandidates(ctx context.Context, userID uuid.UUID) (i
 }
 
 const createFeedItem = `-- name: CreateFeedItem :one
-INSERT INTO items (user_id, url, feed_id) VALUES ($1, $2, $3) RETURNING id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at
+INSERT INTO items (user_id, url, feed_id) VALUES ($1, $2, $3) RETURNING id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at
 `
 
 type CreateFeedItemParams struct {
@@ -84,12 +84,13 @@ func (q *Queries) CreateFeedItem(ctx context.Context, arg CreateFeedItemParams) 
 		&i.BodyMarkdown,
 		&i.DriftScore,
 		&i.DriftScoredAt,
+		&i.QueuedAt,
 	)
 	return i, err
 }
 
 const createItem = `-- name: CreateItem :one
-INSERT INTO items (user_id, url, body) VALUES ($1, $2, $3) RETURNING id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at
+INSERT INTO items (user_id, url, body) VALUES ($1, $2, $3) RETURNING id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at
 `
 
 type CreateItemParams struct {
@@ -127,12 +128,13 @@ func (q *Queries) CreateItem(ctx context.Context, arg CreateItemParams) (Item, e
 		&i.BodyMarkdown,
 		&i.DriftScore,
 		&i.DriftScoredAt,
+		&i.QueuedAt,
 	)
 	return i, err
 }
 
 const createQuoteItem = `-- name: CreateQuoteItem :one
-INSERT INTO items (user_id, body, card_type, url) VALUES ($1, $2, 'quote', '') RETURNING id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at
+INSERT INTO items (user_id, body, card_type, url) VALUES ($1, $2, 'quote', '') RETURNING id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at
 `
 
 type CreateQuoteItemParams struct {
@@ -169,6 +171,7 @@ func (q *Queries) CreateQuoteItem(ctx context.Context, arg CreateQuoteItemParams
 		&i.BodyMarkdown,
 		&i.DriftScore,
 		&i.DriftScoredAt,
+		&i.QueuedAt,
 	)
 	return i, err
 }
@@ -222,7 +225,7 @@ func (q *Queries) EnsureUser(ctx context.Context, id uuid.UUID) error {
 }
 
 const getItem = `-- name: GetItem :one
-SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at FROM items WHERE user_id = $1 AND id = $2
+SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at FROM items WHERE user_id = $1 AND id = $2
 `
 
 type GetItemParams struct {
@@ -259,12 +262,13 @@ func (q *Queries) GetItem(ctx context.Context, arg GetItemParams) (Item, error) 
 		&i.BodyMarkdown,
 		&i.DriftScore,
 		&i.DriftScoredAt,
+		&i.QueuedAt,
 	)
 	return i, err
 }
 
 const getItemByURL = `-- name: GetItemByURL :one
-SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at FROM items WHERE user_id = $1 AND url = $2 LIMIT 1
+SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at FROM items WHERE user_id = $1 AND url = $2 LIMIT 1
 `
 
 type GetItemByURLParams struct {
@@ -301,12 +305,13 @@ func (q *Queries) GetItemByURL(ctx context.Context, arg GetItemByURLParams) (Ite
 		&i.BodyMarkdown,
 		&i.DriftScore,
 		&i.DriftScoredAt,
+		&i.QueuedAt,
 	)
 	return i, err
 }
 
 const listDriftCandidates = `-- name: ListDriftCandidates :many
-SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at FROM items
+SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at FROM items
 WHERE user_id = $1 AND status = 'enriched' AND pinned_at IS NULL
   AND (last_drifted_at IS NULL OR last_drifted_at < now() - interval '30 days')
   AND (feed_id IS NULL OR kept_at IS NOT NULL)
@@ -354,6 +359,7 @@ func (q *Queries) ListDriftCandidates(ctx context.Context, arg ListDriftCandidat
 			&i.BodyMarkdown,
 			&i.DriftScore,
 			&i.DriftScoredAt,
+			&i.QueuedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -366,7 +372,7 @@ func (q *Queries) ListDriftCandidates(ctx context.Context, arg ListDriftCandidat
 }
 
 const listFeedItems = `-- name: ListFeedItems :many
-SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at FROM items
+SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at FROM items
 WHERE user_id = $1 AND feed_id IS NOT NULL
   AND ($2::uuid IS NULL OR feed_id = $2)
   AND (
@@ -426,6 +432,7 @@ func (q *Queries) ListFeedItems(ctx context.Context, arg ListFeedItemsParams) ([
 			&i.BodyMarkdown,
 			&i.DriftScore,
 			&i.DriftScoredAt,
+			&i.QueuedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -462,7 +469,7 @@ func (q *Queries) ListItemURLs(ctx context.Context, userID uuid.UUID) ([]string,
 }
 
 const listItems = `-- name: ListItems :many
-SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at FROM items
+SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at FROM items
 WHERE user_id = $1 AND (feed_id IS NULL OR kept_at IS NOT NULL)
   AND (
     $2::timestamptz IS NULL
@@ -522,6 +529,7 @@ func (q *Queries) ListItems(ctx context.Context, arg ListItemsParams) ([]Item, e
 			&i.BodyMarkdown,
 			&i.DriftScore,
 			&i.DriftScoredAt,
+			&i.QueuedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -534,7 +542,7 @@ func (q *Queries) ListItems(ctx context.Context, arg ListItemsParams) ([]Item, e
 }
 
 const listItemsAll = `-- name: ListItemsAll :many
-SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at FROM items
+SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at FROM items
 WHERE user_id = $1
 ORDER BY created_at DESC LIMIT $2
 `
@@ -583,6 +591,7 @@ func (q *Queries) ListItemsAll(ctx context.Context, arg ListItemsAllParams) ([]I
 			&i.BodyMarkdown,
 			&i.DriftScore,
 			&i.DriftScoredAt,
+			&i.QueuedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -595,7 +604,7 @@ func (q *Queries) ListItemsAll(ctx context.Context, arg ListItemsAllParams) ([]I
 }
 
 const listItemsForExport = `-- name: ListItemsForExport :many
-SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at FROM items WHERE user_id = $1 ORDER BY created_at ASC
+SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at FROM items WHERE user_id = $1 ORDER BY created_at ASC
 `
 
 func (q *Queries) ListItemsForExport(ctx context.Context, userID uuid.UUID) ([]Item, error) {
@@ -633,6 +642,7 @@ func (q *Queries) ListItemsForExport(ctx context.Context, userID uuid.UUID) ([]I
 			&i.BodyMarkdown,
 			&i.DriftScore,
 			&i.DriftScoredAt,
+			&i.QueuedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -645,7 +655,7 @@ func (q *Queries) ListItemsForExport(ctx context.Context, userID uuid.UUID) ([]I
 }
 
 const listPinned = `-- name: ListPinned :many
-SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at FROM items WHERE user_id = $1 AND pinned_at IS NOT NULL ORDER BY pinned_at DESC
+SELECT id, user_id, url, title, body, lead_image_url, summary, tags, card_type, status, created_at, updated_at, palette, user_tags, pinned_at, last_drifted_at, search_tsv, page_count, feed_id, kept_at, tagged_location, url_host, body_markdown, drift_score, drift_scored_at, queued_at FROM items WHERE user_id = $1 AND pinned_at IS NOT NULL ORDER BY pinned_at DESC
 `
 
 func (q *Queries) ListPinned(ctx context.Context, userID uuid.UUID) ([]Item, error) {
@@ -683,6 +693,7 @@ func (q *Queries) ListPinned(ctx context.Context, userID uuid.UUID) ([]Item, err
 			&i.BodyMarkdown,
 			&i.DriftScore,
 			&i.DriftScoredAt,
+			&i.QueuedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -748,7 +759,7 @@ func (q *Queries) ListRecentSavesForActivity(ctx context.Context, arg ListRecent
 }
 
 const oldestPendingItemAgeSeconds = `-- name: OldestPendingItemAgeSeconds :one
-SELECT COALESCE(EXTRACT(EPOCH FROM now() - min(created_at)), 0)::bigint FROM items WHERE status = 'pending'
+SELECT COALESCE(EXTRACT(EPOCH FROM now() - min(queued_at)), 0)::bigint FROM items WHERE status = 'pending'
 `
 
 // Cross-tenant by design: an operator health aggregate for /healthz that returns no user data.

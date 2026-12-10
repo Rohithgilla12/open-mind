@@ -24,6 +24,7 @@ import (
 	"github.com/rohithgilla12/openmind/api/internal/api"
 	"github.com/rohithgilla12/openmind/api/internal/assets"
 	"github.com/rohithgilla12/openmind/api/internal/auth"
+	"github.com/rohithgilla12/openmind/api/internal/billing"
 	"github.com/rohithgilla12/openmind/api/internal/docmd"
 	"github.com/rohithgilla12/openmind/api/internal/enrich"
 	"github.com/rohithgilla12/openmind/api/internal/feeds"
@@ -123,6 +124,14 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	authCfg.Billing = billingConfigFromEnv(authCfg.Mode)
+	pipeline.Gate = &billing.Gate{Store: s, Enabled: authCfg.Billing.Enabled()}
+	// A nil interface, not a typed nil, so the River client registers no
+	// billing workers when billing is off.
+	var revenueCat billing.RevenueCat
+	if authCfg.Billing.Enabled() {
+		revenueCat = authCfg.Billing.RC
+	}
 
 	trustedProxies, err := api.ParseTrustedProxies(os.Getenv("TRUSTED_PROXIES"))
 	if err != nil {
@@ -201,21 +210,21 @@ func run(ctx context.Context, args []string) error {
 
 	switch cmd {
 	case "serve":
-		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, false, authCfg.ClerkSecretKey)
+		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, false, authCfg.ClerkSecretKey, revenueCat)
 		if err != nil {
 			return err
 		}
 		feedSvc.River = client
 		return serveHTTP(ctx, s, client, provider, authCfg, assetStore, assetMaxBytes, feedSvc, kindleConfigFromDeps(kindleDeps), trustedProxies, jevClient, enrichStaleAfter)
 	case "work":
-		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, true, authCfg.ClerkSecretKey)
+		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, true, authCfg.ClerkSecretKey, revenueCat)
 		if err != nil {
 			return err
 		}
 		feedSvc.River = client
 		return work(ctx, client)
 	case "all":
-		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, true, authCfg.ClerkSecretKey)
+		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, true, authCfg.ClerkSecretKey, revenueCat)
 		if err != nil {
 			return err
 		}
@@ -225,7 +234,7 @@ func run(ctx context.Context, args []string) error {
 		if err := checkStdioAuthMode(); err != nil {
 			return err
 		}
-		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, false, authCfg.ClerkSecretKey)
+		client, err := jobs.NewRiverClient(pool, pipeline, feedSvc, kindleDeps, notifyDeps, geocoder, reelMode, reelExtractor, false, authCfg.ClerkSecretKey, revenueCat)
 		if err != nil {
 			return err
 		}
@@ -365,6 +374,28 @@ func authConfigFromEnv() (api.AuthConfig, error) {
 	default:
 		return api.AuthConfig{}, fmt.Errorf("unknown AUTH_MODE %q (want %q or %q)", mode, api.AuthModeToken, api.AuthModeClerk)
 	}
+}
+
+// billingConfigFromEnv switches Openmind Pro on when REVENUECAT_SECRET_KEY
+// and REVENUECAT_WEBHOOK_AUTH are both set and the server runs in clerk mode.
+// Anything else is billing off: every account stays unlimited, which is what
+// a self-hosted install wants. A half-set or token-mode configuration logs why
+// billing stayed off rather than failing startup.
+func billingConfigFromEnv(mode string) api.BillingConfig {
+	key := os.Getenv("REVENUECAT_SECRET_KEY")
+	hook := os.Getenv("REVENUECAT_WEBHOOK_AUTH")
+	switch {
+	case key == "" && hook == "":
+		return api.BillingConfig{}
+	case key == "" || hook == "":
+		slog.Warn("billing off: set both REVENUECAT_SECRET_KEY and REVENUECAT_WEBHOOK_AUTH to enable it")
+		return api.BillingConfig{}
+	case mode != api.AuthModeClerk:
+		slog.Warn("billing off: it needs AUTH_MODE=clerk")
+		return api.BillingConfig{}
+	}
+	slog.Info("billing on", "free_ai_allowance", billing.FreeAllowance)
+	return api.BillingConfig{WebhookAuth: hook, RC: billing.NewRevenueCatClient(key, nil)}
 }
 
 func port() string {

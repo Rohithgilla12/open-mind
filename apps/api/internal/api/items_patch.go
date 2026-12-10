@@ -78,6 +78,11 @@ func (s *Server) PatchItem(w http.ResponseWriter, r *http.Request, id openapi_ty
 			writeError(w, http.StatusNotFound, "item not found")
 			return
 		}
+		if *req.Kept {
+			if item, err := s.store.Queries.GetItem(ctx, db.GetItemParams{UserID: uid, ID: id}); err == nil {
+				s.requeueIfHeld(ctx, item)
+			}
+		}
 	}
 
 	if req.UserTags != nil {

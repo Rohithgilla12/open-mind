@@ -91,6 +91,7 @@ func NewServer(s *store.Store, riverClient *river.Client[pgx.Tx], provider ai.Pr
 	// is the only credential on that route.
 	r.Use(rateLimit(rate.Limit(1), 10, trusted))
 	r.Use(claimRateLimit(trusted))
+	r.Use(webhookRateLimit(trusted))
 	r.Use(mcpIPRateLimit(trusted))
 	r.Use(mcpRateLimit(trusted))
 	r.Use(authenticate(s, authCfg))
@@ -140,6 +141,7 @@ func (s *Server) capture(ctx context.Context, uid uuid.UUID, url, note string) (
 					if err != nil {
 						return db.Item{}, fmt.Errorf("creating item: %w", err)
 					}
+					s.requeueIfHeld(ctx, item)
 					return item, nil
 				}
 				// rows == 0 means someone else's concurrent keep won the race between
@@ -176,6 +178,20 @@ func (s *Server) capture(ctx context.Context, uid uuid.UUID, url, note string) (
 		slog.Error("enqueueing enrichment job", "item_id", item.ID, "err", err)
 	}
 	return item, nil
+}
+
+// requeueIfHeld queues enrichment for an item the user just kept while it was
+// held. A held feed item never had AI on the free plan; once kept it is a
+// library save, so the gate gets to decide again. Best-effort like every
+// enqueue on a save path. Bulk keeps on unsubscribe don't call this: they
+// would spend a free allowance on a feed's whole backlog.
+func (s *Server) requeueIfHeld(ctx context.Context, item db.Item) {
+	if item.Status != "held" {
+		return
+	}
+	if _, err := s.riverClient.Insert(ctx, jobs.EnrichArgs{UserID: item.UserID, ItemID: item.ID}, nil); err != nil {
+		slog.Error("enqueueing enrichment for kept held item", "item_id", item.ID, "err", err)
+	}
 }
 
 // CreateItem persists a saved item and queues enrichment, then returns 201.
