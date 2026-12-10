@@ -74,6 +74,22 @@ sign-in with no configuration. Both are overridable via `EXPO_PUBLIC_*`:
 
 Expo automatically inlines `EXPO_PUBLIC_*` variables into the app during builds.
 
+**Openmind Pro purchases (hosted builds only):** the app sells Openmind Pro
+through RevenueCat when these are set at build time (EAS environment variables
+for the production profile). Both are RevenueCat's public, per-platform SDK keys,
+safe to ship:
+
+- `EXPO_PUBLIC_REVENUECAT_IOS_KEY`: RevenueCat → Project → Apps → the App Store
+  app's public SDK key (`appl_…`).
+- `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`: the Play Store app's key (`goog_…`).
+
+Without them, or on an instance with billing off (every self-hosted instance),
+the app shows no plan or purchase UI. With billing on but no key, Settings shows
+the plan read-only. Purchases need a development or EAS build; Expo Go only runs
+RevenueCat's preview mode. The app never decides entitlement itself: after a
+purchase or restore it calls `POST /api/billing/sync` and shows the plan the
+server returns.
+
 Self-hosters on an instance **without** Clerk should build with
 `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` set to their own key, or use manual
 authentication (see below).

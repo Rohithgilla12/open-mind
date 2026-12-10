@@ -14,12 +14,16 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { PlanCard } from "@/components/PlanCard";
 import { PressScale } from "@/components/PressScale";
+import { useAccount } from "@/lib/account";
 import { checkToken, claimDeviceCode, registerPushDevice, unregisterPushDevice } from "@/lib/api";
 import { defaultInstanceUrl } from "@/lib/clerk";
 import { getStoredPushToken, registerForPushAsync, setStoredPushToken } from "@/lib/notifications";
+import { billingVisible, deleteWarning } from "@/lib/plan";
 import { useSettingsContext } from "@/lib/settings-context";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
+import { useSoftFocusRefetch } from "@/lib/use-soft-focus-refetch";
 
 type Status =
   | { kind: "idle" }
@@ -64,6 +68,9 @@ export default function SettingsScreen() {
   const [notifyStatus, setNotifyStatus] = useState<NotifyStatus>({ kind: "idle" });
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const accountQuery = useAccount();
+  useSoftFocusRefetch(accountQuery);
+  const plan = accountQuery.data?.plan;
 
   useEffect(() => {
     if (settings) {
@@ -202,7 +209,12 @@ export default function SettingsScreen() {
     setDeleteError(null);
     Alert.alert(
       "Delete your account?",
-      "This permanently deletes your Openmind account and everything in it: every save, photo, Lens, and feed, plus the sign-in itself. It can't be undone.",
+      [
+        "This permanently deletes your Openmind account and everything in it: every save, photo, Lens, and feed, plus the sign-in itself. It can't be undone.",
+        deleteWarning(plan),
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -268,6 +280,10 @@ export default function SettingsScreen() {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>Settings</Text>
           <Text style={styles.subtitle}>Connect to your Openmind instance</Text>
+
+          {settings && plan && billingVisible(plan) ? (
+            <PlanCard plan={plan} instanceUrl={settings.instanceUrl} />
+          ) : null}
 
           <View style={styles.field}>
             <Text style={styles.label}>INSTANCE URL</Text>

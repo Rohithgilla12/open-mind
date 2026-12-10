@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ItemCard } from "@/components/ItemCard";
+import { useAccount, usePlanActions } from "@/lib/account";
 import { ApiError, listItems, searchItems, type Item, type UnderstoodQuery } from "@/lib/api";
 import { cardKind, KNOWN_KINDS, typeLabelPlural } from "@/lib/cards";
 import { useCaptureQueue } from "@/lib/capture-queue-context";
@@ -21,6 +22,8 @@ import { showItemActions, useAndroidActionSheet } from "@/lib/item-actions";
 import { useDeleteItem, usePinItem } from "@/lib/mutations";
 import { trimToFirstPage } from "@/lib/paged-cache";
 import { queryKeys } from "@/lib/query";
+import { canUpgrade, heldLabel } from "@/lib/plan";
+import { storeKey } from "@/lib/purchases";
 import { useSettingsContext } from "@/lib/settings-context";
 import { colors, fonts, radius, spacing, typeGradients, type CardKind } from "@/lib/theme";
 import { useMorph, type MorphRect } from "@/lib/morph";
@@ -122,6 +125,17 @@ export default function LibraryScreen() {
     trimToFirst,
   );
 
+  const accountQuery = useAccount();
+  useSoftFocusRefetch(accountQuery);
+  const plan = accountQuery.data?.plan;
+  const { upgrade, busy: planBusy, message: planMessage } = usePlanActions();
+  // Free only: on Pro, held saves are already being released.
+  const heldBanner = plan?.tier === "free" ? heldLabel(plan.held) : null;
+  const onHeldPress = useCallback(() => {
+    if (canUpgrade(plan, storeKey() !== null)) void upgrade();
+    else router.push("/settings");
+  }, [plan, upgrade, router]);
+
   const morph = useMorph();
 
   const onOpen = useCallback(
@@ -211,6 +225,20 @@ export default function LibraryScreen() {
               } · organised by the machine`}
           {pendingCount > 0 ? ` · ${pendingCount} queued` : ""}
         </Text>
+        {heldBanner ? (
+          <Pressable
+            onPress={onHeldPress}
+            disabled={planBusy !== null}
+            hitSlop={6}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.heldBanner, pressed && styles.groupTogglePressed]}
+          >
+            <Text style={styles.heldBannerText}>
+              {planBusy === "upgrade" ? "Opening the store…" : `${heldBanner} →`}
+            </Text>
+          </Pressable>
+        ) : null}
+        {planMessage ? <Text style={styles.heldBannerMessage}>{planMessage}</Text> : null}
         <View style={styles.searchCard}>
           <TextInput
             style={[styles.searchInput, searchFocused && styles.searchInputFocused]}
@@ -260,6 +288,7 @@ export default function LibraryScreen() {
         onRefresh={() => {
           trimToFirst();
           void listQuery.refetch();
+          void accountQuery.refetch();
         }}
         onRetry={() => void listQuery.refetch()}
         onOpen={onOpen}
@@ -491,6 +520,23 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 12,
     color: colors.inkFaint,
+    marginTop: spacing.xs,
+  },
+  heldBanner: {
+    alignSelf: "flex-start",
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.button,
+    backgroundColor: colors.note,
+    borderWidth: 1,
+    borderColor: colors.gold,
+  },
+  heldBannerText: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink },
+  heldBannerMessage: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.cobalt,
     marginTop: spacing.xs,
   },
   searchCard: {

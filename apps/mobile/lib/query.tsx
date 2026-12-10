@@ -33,4 +33,6 @@ export const queryKeys = {
   item: (id: string) => ["item", id] as const,
   itemPlaces: (id: string) => ["item", id, "places"] as const,
   places: ["places"] as const,
+  /** Keyed by connection so an account switch never shows (or identifies as) the previous account. */
+  account: (instanceUrl: string, token: string) => ["account", instanceUrl, token] as const,
 };

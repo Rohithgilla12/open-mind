@@ -9,6 +9,7 @@ import {
 } from "./api";
 import { clearQueue } from "./capture-queue";
 import { getStoredPushToken, setStoredPushToken } from "./notifications";
+import { forget as forgetPurchaser } from "./purchases";
 import {
   clearSettings,
   getSettings,
@@ -90,6 +91,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       // when there is nothing yet to release.
       if (settings && (settings.instanceUrl !== next.instanceUrl || settings.token !== next.token)) {
         await releasePushToken(settings);
+        await forgetPurchaser();
       }
       await persistSettings(next);
       await reload();
@@ -108,6 +110,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     if (settings) {
       await releasePushToken(settings);
     }
+    await forgetPurchaser();
     await clearSettings();
     setSettings(null);
   }, [settings]);
@@ -123,6 +126,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     await setStoredPushToken(null);
     await discardSharedPending();
     await clearQueue();
+    await forgetPurchaser();
     await clearSettings();
     setSettings(null);
     return result;

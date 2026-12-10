@@ -51,7 +51,7 @@ export const pipelineStages: PipelineStage[] = [
 export const clients: Client[] = [
   { name: "Web", stack: "Next.js 16 · React 19", role: "Full reader & library UI; talks only through the generated API client. Keeps a local index of the library so search answers each keystroke without a round trip." },
   { name: "Extension", stack: "WXT · React", role: "One-click capture from any page. Thin — no business logic." },
-  { name: "Mobile", stack: "Expo", role: "Share-sheet-first capture with an offline queue." },
+  { name: "Mobile", stack: "Expo", role: "Share-sheet-first capture with an offline queue, and Openmind Pro purchases on the hosted instance." },
   { name: "Dock", stack: "Tauri", role: "Floating desktop capture + Desk/Recents, global hotkey, offline queue." },
 ];
 

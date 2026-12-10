@@ -42,6 +42,11 @@ jest.mock("../shared-pending", () => ({
   discardSharedPending: (...args: unknown[]) => mockDiscardSharedPending(...args),
 }));
 
+const mockForgetPurchaser = jest.fn();
+jest.mock("../purchases", () => ({
+  forget: (...args: unknown[]) => mockForgetPurchaser(...args),
+}));
+
 import * as React from "react";
 import * as TestRenderer from "react-test-renderer";
 import { SettingsProvider, useSettingsContext } from "../settings-context";
@@ -76,6 +81,7 @@ beforeEach(() => {
   mockGetSettings.mockResolvedValue(STORED_SETTINGS);
   mockClearSettings.mockResolvedValue(undefined);
   mockSetStoredPushToken.mockResolvedValue(undefined);
+  mockForgetPurchaser.mockResolvedValue(undefined);
 });
 
 test("sign-out unregisters the stored push token, in the auth-token-still-available order, before clearing settings", async () => {
@@ -97,6 +103,8 @@ test("sign-out unregisters the stored push token, in the auth-token-still-availa
   const clearOrder = mockClearSettings.mock.invocationCallOrder[0];
   expect(unregisterOrder).toBeLessThan(clearOrder);
 
+  // RevenueCat must stop attributing purchases to the outgoing account.
+  expect(mockForgetPurchaser).toHaveBeenCalledTimes(1);
   expect(latest().configured).toBe(false);
 });
 
@@ -161,6 +169,8 @@ test("save() releases the outgoing token when the credentials change to a differ
   expect(mockUnregisterPushDevice).toHaveBeenCalledWith("expo-token-1", STORED_SETTINGS);
   expect(mockSetStoredPushToken).toHaveBeenCalledWith(null);
   expect(mockPersistSettings).toHaveBeenCalledWith(OTHER_ACCOUNT_SETTINGS);
+  // Otherwise a purchase on the new account would land on the old one.
+  expect(mockForgetPurchaser).toHaveBeenCalledTimes(1);
 });
 
 test("save() does not release when saving unchanged credentials", async () => {
@@ -172,6 +182,7 @@ test("save() does not release when saving unchanged credentials", async () => {
   expect(mockGetStoredPushToken).not.toHaveBeenCalled();
   expect(mockUnregisterPushDevice).not.toHaveBeenCalled();
   expect(mockSetStoredPushToken).not.toHaveBeenCalled();
+  expect(mockForgetPurchaser).not.toHaveBeenCalled();
   expect(mockPersistSettings).toHaveBeenCalledWith(STORED_SETTINGS);
 });
 
@@ -219,6 +230,7 @@ describe("deleteAccount()", () => {
         mockClearQueue.mock.invocationCallOrder[0],
       );
       expect(mockClearSettings).toHaveBeenCalledTimes(1);
+      expect(mockForgetPurchaser).toHaveBeenCalledTimes(1);
       expect(latest().configured).toBe(false);
     },
   );
@@ -241,6 +253,7 @@ describe("deleteAccount()", () => {
     expect(mockClearQueue).not.toHaveBeenCalled();
     expect(mockDiscardSharedPending).not.toHaveBeenCalled();
     expect(mockClearSettings).not.toHaveBeenCalled();
+    expect(mockForgetPurchaser).not.toHaveBeenCalled();
     expect(latest().configured).toBe(true);
   });
 });
