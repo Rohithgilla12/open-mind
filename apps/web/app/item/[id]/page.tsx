@@ -391,6 +391,22 @@ function ReaderContent({ item }: { item: ItemDetail }) {
     );
   }
 
+  if (item.status === "held") {
+    return (
+      <>
+        <p style={{ fontFamily: font.sans, fontSize: 14, color: color.inkMuted, margin: "20px 0 0" }}>
+          Saved and kept safe. Its summary, tags, and search by meaning are waiting for Openmind Pro,
+          because this account has used its free AI allowance.{" "}
+          <a href="/settings/devices" style={{ color: color.cobalt }}>
+            See your plan
+          </a>
+          .
+        </p>
+        <ActionRow item={item} />
+      </>
+    );
+  }
+
   if (item.status === "failed") {
     return (
       <>

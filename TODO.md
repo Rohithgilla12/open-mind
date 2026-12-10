@@ -107,15 +107,17 @@
   alone unless the maintainer reopens it.
 
 ## Next
-- **Openmind Pro, phases 2 to 4** (spec:
+- **Openmind Pro, phases 3 and 4** (spec:
   `docs/superpowers/specs/20261210-monetisation-revenuecat-design.md`). Phase 1,
-  the server, shipped dark on 2026-12-10 (`feat/monetisation-phase1`). Still to do:
-  web (Plan section in Settings with a Web Purchase Link, held chip, real
-  prices on `/welcome`), mobile (`react-native-purchases` with
+  the server, and phase 2, the web (`feat/monetisation-web`), shipped dark on
+  2026-12-10. Still to do: mobile (`react-native-purchases` with
   `appUserID = account.id`, paywall, restore, held chip; then TestFlight and
   the Play closed test), and switch-on: run
-  `UPDATE users SET plan = 'comp' WHERE created_at < <switch-on time>;`, then set
-  `REVENUECAT_SECRET_KEY` and `REVENUECAT_WEBHOOK_AUTH` on the api.
+  `UPDATE users SET plan = 'comp' WHERE created_at < <switch-on time>;`, set
+  `REVENUECAT_SECRET_KEY` and `REVENUECAT_WEBHOOK_AUTH` on the api and
+  `RC_WEB_PURCHASE_URL` on the web, point the Web Purchase Link's success
+  redirect at `/settings/devices?upgraded=1`, then flip `BILLING_LIVE` in
+  `apps/web/app/welcome/page.tsx` to show real prices.
 - (see Issues)
 - Landing page follow-ups (hosted-first rewrite, `feat/landing-hosted-first`):
   - When the App Store listing is live, set `IOS_APP_URL` in
@@ -126,8 +128,8 @@
     the sidebar footer. Retake them signed in to the hosted instance.
   - Send to Kindle is left off the page because nobody has confirmed
     production has SMTP. Add it back once it works on the hosted instance.
-  - Pricing is "early access, free" with no numbers. Add numbers only once
-    billing exists.
+  - Pricing shows "early access, free" until `BILLING_LIVE` is flipped at
+    Openmind Pro switch-on (see Next).
   - No Open Graph image yet; needs `metadataBase` in the root layout.
 
 ## Later

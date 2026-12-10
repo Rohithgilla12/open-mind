@@ -105,7 +105,7 @@ export async function Shell({ children }: { children: ReactNode }) {
             }}
           >
             <div className="meta" style={{ marginBottom: 7 }}>
-              Local · self-hosted
+              {planLabel(account.plan.tier)}
             </div>
             <div
               className="meta"
@@ -119,6 +119,23 @@ export async function Shell({ children }: { children: ReactNode }) {
               {account.itemCount === 1 ? " item" : " items"}
               {account.assetBytes > 0 && ` · ${formatBytes(account.assetBytes)}`}
             </div>
+            {account.plan.held > 0 && (
+              <a
+                href="/settings/devices"
+                className="meta"
+                style={{
+                  display: "block",
+                  marginTop: 6,
+                  textTransform: "none",
+                  letterSpacing: ".02em",
+                  color: tokens.color.cobalt,
+                  textDecoration: "none",
+                }}
+              >
+                {account.plan.held.toLocaleString("en-GB")}
+                {account.plan.held === 1 ? " save" : " saves"} waiting for Pro →
+              </a>
+            )}
           </div>
         )}
       </aside>
@@ -139,4 +156,17 @@ export async function Shell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+}
+
+/** The sidebar's account heading: the plan on a billing-enabled server. */
+function planLabel(tier: string): string {
+  switch (tier) {
+    case "free":
+      return "Free plan";
+    case "pro":
+    case "comp":
+      return "Openmind Pro";
+    default:
+      return "Local · self-hosted";
+  }
 }

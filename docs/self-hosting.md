@@ -88,6 +88,7 @@ The hosted instance sells Openmind Pro through RevenueCat. Billing switches on o
 |---|---|---|
 | `REVENUECAT_SECRET_KEY` | `api` | RevenueCat → **Project settings → API keys** → secret v1 key. Used to read and delete RevenueCat customers |
 | `REVENUECAT_WEBHOOK_AUTH` | `api` | The exact **Authorization header value** you set on the RevenueCat webhook, whose URL is `https://<your-host>/api/billing/webhook` |
+| `RC_WEB_PURCHASE_URL` | `web` | RevenueCat → **Web → Web Purchase Links** → the link's URL, without an App User ID. The web app appends the account id. Set the link's success redirect to `https://<your-host>/settings/devices?upgraded=1`. Unset hides the web Upgrade button |
 
 With billing on, a free account gets AI enrichment for 200 library items. Later saves still land, with status `held`: extraction runs, and summary, tags, and semantic search wait until the account is on Pro. RSS feed items get no AI on the free plan. When a user subscribes, their held items are re-queued in chunks of 100 on a one-worker `release` queue, with an hourly sweep as a safety net.
 

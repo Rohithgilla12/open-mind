@@ -1,11 +1,15 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { tokens } from "@openmind/ui";
+import { getAccount } from "../../../../lib/account";
 import { DeleteAccount } from "../../../../components/DeleteAccount";
 import { DevicesKeys } from "../../../../components/DevicesKeys";
+import { PlanSection } from "../../../../components/PlanSection";
 
 const { color } = tokens;
 
-export default function DevicesPage() {
+export default async function DevicesPage() {
+  const account = await getAccount();
   return (
     <>
       <div
@@ -29,12 +33,15 @@ export default function DevicesPage() {
           Settings
         </h1>
         <p className="meta" style={{ textTransform: "none", letterSpacing: ".02em", color: color.inkFaintAlt }}>
-          Link devices, manage API keys, notifications, and Send to Kindle, or delete your account.
+          Your plan, linked devices, API keys, notifications, and Send to Kindle, or delete your account.
         </p>
       </div>
       <div style={{ padding: "26px 28px 40px" }}>
+        <Suspense fallback={null}>
+          <PlanSection account={account} />
+        </Suspense>
         <DevicesKeys />
-        <DeleteAccount />
+        <DeleteAccount paidStore={account?.plan.tier === "pro" ? (account.plan.store ?? "") : null} />
       </div>
     </>
   );

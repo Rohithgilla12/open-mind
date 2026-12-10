@@ -15,12 +15,12 @@ const CONFIRM_WORD = "delete";
  * mode only explains, because the API refuses to delete the single user that
  * the whole instance runs as.
  */
-export function DeleteAccount() {
-  return authMode === "clerk" ? <ClerkDeleteAccount /> : <SingleUserNote />;
+export function DeleteAccount({ paidStore = null }: { paidStore?: string | null }) {
+  return authMode === "clerk" ? <ClerkDeleteAccount paidStore={paidStore} /> : <SingleUserNote />;
 }
 
 // Split out so useClerk only runs under the ClerkProvider that token mode skips.
-function ClerkDeleteAccount() {
+function ClerkDeleteAccount({ paidStore }: { paidStore: string | null }) {
   const { signOut } = useClerk();
   async function afterDelete() {
     try {
@@ -31,10 +31,16 @@ function ClerkDeleteAccount() {
       window.location.assign("/");
     }
   }
-  return <DeleteAccountForm afterDelete={afterDelete} />;
+  return <DeleteAccountForm afterDelete={afterDelete} paidStore={paidStore} />;
 }
 
-function DeleteAccountForm({ afterDelete }: { afterDelete: () => Promise<void> }) {
+function DeleteAccountForm({
+  afterDelete,
+  paidStore,
+}: {
+  afterDelete: () => Promise<void>;
+  paidStore: string | null;
+}) {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +75,7 @@ function DeleteAccountForm({ afterDelete }: { afterDelete: () => Promise<void> }
         your Mind, along with your settings, API keys, and connected devices. Your sign-in is
         removed shortly after. This cannot be undone.
       </p>
+      {paidStore !== null && <SubscriptionWarning store={paidStore} />}
       <p style={body}>
         Want a copy first?{" "}
         <a href="/api/export" style={{ color: color.cobalt }}>
@@ -109,6 +116,33 @@ function DeleteAccountForm({ afterDelete }: { afterDelete: () => Promise<void> }
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * Deleting the account can't cancel a store subscription: Apple, Google, and
+ * RevenueCat keep billing until the user cancels where they bought it.
+ */
+function SubscriptionWarning({ store }: { store: string }) {
+  const where =
+    store === "app_store" ? (
+      <a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noreferrer" style={{ color: color.cobalt }}>
+        in the App Store
+      </a>
+    ) : store === "play_store" ? (
+      <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noreferrer" style={{ color: color.cobalt }}>
+        in Google Play
+      </a>
+    ) : store === "rc_billing" ? (
+      "from the customer portal link in any receipt email"
+    ) : (
+      "where you bought it"
+    );
+  return (
+    <p style={{ ...body, color: color.ink, fontWeight: 600 }}>
+      Deleting your account doesn&rsquo;t cancel your Openmind Pro subscription. Cancel it {where} first,
+      or you&rsquo;ll keep being charged.
+    </p>
   );
 }
 
