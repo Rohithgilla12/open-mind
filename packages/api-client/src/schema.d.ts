@@ -580,6 +580,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Refresh the caller's plan from RevenueCat now, and release held items if the caller is entitled. Clients call it right after a purchase or restore, so a slow or lost webhook never leaves a paying user on the free plan. With billing off, returns the unlimited plan without calling out. */
+        post: operations["syncBilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description RevenueCat webhook receiver. Authenticated by the Authorization value configured in the RevenueCat dashboard (REVENUECAT_WEBHOOK_AUTH), not a user credential. The body is only used to find which app user IDs to re-sync; the plan itself is always re-read from RevenueCat's API. Returns 200 for any authenticated delivery, even one it can't use, so RevenueCat doesn't retry it forever. 404 when billing is off. */
+        post: operations["revenueCatWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings": {
         parameters: {
             query?: never;
@@ -691,8 +725,11 @@ export interface components {
             palette?: string[];
             /** @enum {string} */
             cardType?: "article" | "product" | "book" | "recipe" | "video" | "tweet" | "image" | "note" | "quote" | "repo";
-            /** @enum {string} */
-            status: "pending" | "enriched" | "failed";
+            /**
+             * @description held: saved past the free plan's AI allowance (or a feed item on the free plan). Extraction ran; summary, tags, and semantic search wait until the account is on Pro.
+             * @enum {string}
+             */
+            status: "pending" | "enriched" | "failed" | "held";
             /** Format: date-time */
             createdAt: string;
             /**
@@ -937,6 +974,12 @@ export interface components {
             name: string;
         };
         Account: {
+            /**
+             * Format: uuid
+             * @description The account's server ID. Mobile and web pass it to RevenueCat as the app user ID.
+             */
+            id: string;
+            plan: components["schemas"]["AccountPlan"];
             /** @description The account's e-mail. Empty in single-user token mode, which has no identity provider — callers must render a neutral label rather than inventing one. */
             email?: string;
             /**
@@ -949,6 +992,26 @@ export interface components {
              * @description Total bytes of uploaded assets. There is no quota — self-hosting is unbounded — so this is usage, not a fraction of a limit.
              */
             assetBytes: number;
+        };
+        AccountPlan: {
+            /**
+             * @description unlimited: billing is off on this server (self-hosted). comp: Pro granted free. A Pro plan past its expiry reads free.
+             * @enum {string}
+             */
+            tier: "free" | "pro" | "comp" | "unlimited";
+            /**
+             * Format: date-time
+             * @description When Pro lapses unless renewed. Null for comp, lifetime, free, and unlimited.
+             */
+            expiresAt?: string | null;
+            /** @description Where the subscription was bought (app_store, play_store, rc_billing), so clients can link to the right place to manage it. Empty when not on a paid plan. */
+            store?: string;
+            /** @description Items that get AI on this plan. Set only on free. */
+            aiAllowance?: number | null;
+            /** @description Items that have had AI enrichment; on free this is what counts against aiAllowance. */
+            aiUsed: number;
+            /** @description Library saves waiting for AI because the free allowance is used up. */
+            held: number;
         };
         Settings: {
             /**
@@ -2376,6 +2439,73 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    syncBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description the caller's plan after the sync */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPlan"];
+                };
+            };
+            /** @description RevenueCat could not be reached; the stored plan is unchanged */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revenueCatWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description accepted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description wrong or missing Authorization value */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description billing is not enabled on this server */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

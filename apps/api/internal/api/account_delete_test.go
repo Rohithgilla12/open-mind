@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -320,6 +321,43 @@ func TestDeleteAccountEnqueuesClerkDeletion(t *testing.T) {
 			}
 			if !slices.Equal(got, want) {
 				t.Errorf("delete_clerk_user jobs = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestDeleteAccountEnqueuesRevenueCatDeletion(t *testing.T) {
+	for _, billingOn := range []bool{true, false} {
+		t.Run(fmt.Sprintf("billing on=%v", billingOn), func(t *testing.T) {
+			s, rc, _ := testDeps(t)
+			cfg := api.AuthConfig{Mode: api.AuthModeClerk}
+			if billingOn {
+				cfg.Billing = api.BillingConfig{WebhookAuth: "Bearer x", RC: apiFakeRC{}}
+			}
+			srv, as := newAccountSrv(t, s, rc, cfg)
+			ctx := context.Background()
+			uid := uuid.New()
+			if err := s.Queries.EnsureUser(ctx, uid); err != nil {
+				t.Fatalf("ensure user: %v", err)
+			}
+			acct := seedAccount(t, s, as, uid)
+			if resp := deleteAccount(t, srv.URL, acct.apiKey); resp.StatusCode != http.StatusNoContent {
+				t.Fatalf("delete status = %d, want 204", resp.StatusCode)
+			}
+			var got []string
+			rows, err := s.Pool.Query(ctx, `SELECT args->>'app_user_id' FROM river_job WHERE kind = 'delete_revenuecat_subscriber'`)
+			if err != nil {
+				t.Fatalf("listing jobs: %v", err)
+			}
+			if got, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+				t.Fatalf("collecting jobs: %v", err)
+			}
+			var want []string
+			if billingOn {
+				want = []string{uid.String()}
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("revenuecat deletion jobs = %v, want %v", got, want)
 			}
 		})
 	}

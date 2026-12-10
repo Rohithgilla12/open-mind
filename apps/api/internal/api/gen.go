@@ -18,6 +18,14 @@ const (
 	BearerAuthScopes = "bearerAuth.Scopes"
 )
 
+// Defines values for AccountPlanTier.
+const (
+	Comp      AccountPlanTier = "comp"
+	Free      AccountPlanTier = "free"
+	Pro       AccountPlanTier = "pro"
+	Unlimited AccountPlanTier = "unlimited"
+)
+
 // Defines values for HealthStatus.
 const (
 	Degraded HealthStatus = "degraded"
@@ -42,6 +50,7 @@ const (
 const (
 	ItemStatusEnriched ItemStatus = "enriched"
 	ItemStatusFailed   ItemStatus = "failed"
+	ItemStatusHeld     ItemStatus = "held"
 	ItemStatusPending  ItemStatus = "pending"
 )
 
@@ -63,6 +72,7 @@ const (
 const (
 	ItemDetailStatusEnriched ItemDetailStatus = "enriched"
 	ItemDetailStatusFailed   ItemDetailStatus = "failed"
+	ItemDetailStatusHeld     ItemDetailStatus = "held"
 	ItemDetailStatusPending  ItemDetailStatus = "pending"
 )
 
@@ -190,9 +200,37 @@ type Account struct {
 	// Email The account's e-mail. Empty in single-user token mode, which has no identity provider — callers must render a neutral label rather than inventing one.
 	Email *string `json:"email,omitempty"`
 
+	// Id The account's server ID. Mobile and web pass it to RevenueCat as the app user ID.
+	Id openapi_types.UUID `json:"id"`
+
 	// ItemCount Items the caller owns.
-	ItemCount int64 `json:"itemCount"`
+	ItemCount int64       `json:"itemCount"`
+	Plan      AccountPlan `json:"plan"`
 }
+
+// AccountPlan defines model for AccountPlan.
+type AccountPlan struct {
+	// AiAllowance Items that get AI on this plan. Set only on free.
+	AiAllowance *int `json:"aiAllowance"`
+
+	// AiUsed Items that have had AI enrichment; on free this is what counts against aiAllowance.
+	AiUsed int `json:"aiUsed"`
+
+	// ExpiresAt When Pro lapses unless renewed. Null for comp, lifetime, free, and unlimited.
+	ExpiresAt *time.Time `json:"expiresAt"`
+
+	// Held Library saves waiting for AI because the free allowance is used up.
+	Held int `json:"held"`
+
+	// Store Where the subscription was bought (app_store, play_store, rc_billing), so clients can link to the right place to manage it. Empty when not on a paid plan.
+	Store *string `json:"store,omitempty"`
+
+	// Tier unlimited: billing is off on this server (self-hosted). comp: Pro granted free. A Pro plan past its expiry reads free.
+	Tier AccountPlanTier `json:"tier"`
+}
+
+// AccountPlanTier unlimited: billing is off on this server (self-hosted). comp: Pro granted free. A Pro plan past its expiry reads free.
+type AccountPlanTier string
 
 // ApiKey defines model for ApiKey.
 type ApiKey struct {
@@ -386,6 +424,8 @@ type Item struct {
 
 	// PinnedAt When the item was pinned to the Desk; null if not pinned.
 	PinnedAt *time.Time `json:"pinnedAt"`
+
+	// Status held: saved past the free plan's AI allowance (or a feed item on the free plan). Extraction ran; summary, tags, and semantic search wait until the account is on Pro.
 	Status   ItemStatus `json:"status"`
 	Summary  *string    `json:"summary,omitempty"`
 	Tags     *[]string  `json:"tags,omitempty"`
@@ -397,7 +437,7 @@ type Item struct {
 // ItemCardType defines model for Item.CardType.
 type ItemCardType string
 
-// ItemStatus defines model for Item.Status.
+// ItemStatus held: saved past the free plan's AI allowance (or a feed item on the free plan). Extraction ran; summary, tags, and semantic search wait until the account is on Pro.
 type ItemStatus string
 
 // ItemDetail defines model for ItemDetail.
@@ -420,7 +460,9 @@ type ItemDetail struct {
 	Palette   *[]string `json:"palette,omitempty"`
 
 	// PinnedAt When the item was pinned to the Desk; null if not pinned.
-	PinnedAt *time.Time       `json:"pinnedAt"`
+	PinnedAt *time.Time `json:"pinnedAt"`
+
+	// Status held: saved past the free plan's AI allowance (or a feed item on the free plan). Extraction ran; summary, tags, and semantic search wait until the account is on Pro.
 	Status   ItemDetailStatus `json:"status"`
 	Summary  *string          `json:"summary,omitempty"`
 	Tags     *[]string        `json:"tags,omitempty"`
@@ -432,7 +474,7 @@ type ItemDetail struct {
 // ItemDetailCardType defines model for ItemDetail.CardType.
 type ItemDetailCardType string
 
-// ItemDetailStatus defines model for ItemDetail.Status.
+// ItemDetailStatus held: saved past the free plan's AI allowance (or a feed item on the free plan). Extraction ran; summary, tags, and semantic search wait until the account is on Pro.
 type ItemDetailStatus string
 
 // ItemPage One page of items, newest first. nextCursor is opaque — pass it back as ?cursor= to fetch the following page. It is absent when there are no more items, so its presence is the only "has more" signal a client needs.
@@ -671,6 +713,9 @@ type CreateAssetMultipartBody struct {
 	File openapi_types.File `json:"file"`
 }
 
+// RevenueCatWebhookJSONBody defines parameters for RevenueCatWebhook.
+type RevenueCatWebhookJSONBody map[string]interface{}
+
 // GetFeedItemsParams defines parameters for GetFeedItems.
 type GetFeedItemsParams struct {
 	Limit  *int                `form:"limit,omitempty" json:"limit,omitempty"`
@@ -745,6 +790,9 @@ type CreateApiKeyJSONRequestBody = CreateApiKeyRequest
 // CreateAssetMultipartRequestBody defines body for CreateAsset for multipart/form-data ContentType.
 type CreateAssetMultipartRequestBody CreateAssetMultipartBody
 
+// RevenueCatWebhookJSONRequestBody defines body for RevenueCatWebhook for application/json ContentType.
+type RevenueCatWebhookJSONRequestBody RevenueCatWebhookJSONBody
+
 // CreateDeviceLinkJSONRequestBody defines body for CreateDeviceLink for application/json ContentType.
 type CreateDeviceLinkJSONRequestBody = CreateDeviceLinkRequest
 
@@ -816,6 +864,12 @@ type ServerInterface interface {
 
 	// (GET /assets/{id})
 	GetAsset(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+
+	// (POST /billing/sync)
+	SyncBilling(w http.ResponseWriter, r *http.Request)
+
+	// (POST /billing/webhook)
+	RevenueCatWebhook(w http.ResponseWriter, r *http.Request)
 
 	// (GET /desk)
 	GetDesk(w http.ResponseWriter, r *http.Request)
@@ -980,6 +1034,16 @@ func (_ Unimplemented) CreateAsset(w http.ResponseWriter, r *http.Request) {
 
 // (GET /assets/{id})
 func (_ Unimplemented) GetAsset(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (POST /billing/sync)
+func (_ Unimplemented) SyncBilling(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (POST /billing/webhook)
+func (_ Unimplemented) RevenueCatWebhook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1364,6 +1428,40 @@ func (siw *ServerInterfaceWrapper) GetAsset(w http.ResponseWriter, r *http.Reque
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAsset(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SyncBilling operation middleware
+func (siw *ServerInterfaceWrapper) SyncBilling(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SyncBilling(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevenueCatWebhook operation middleware
+func (siw *ServerInterfaceWrapper) RevenueCatWebhook(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevenueCatWebhook(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2705,6 +2803,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/assets/{id}", wrapper.GetAsset)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/billing/sync", wrapper.SyncBilling)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/billing/webhook", wrapper.RevenueCatWebhook)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/desk", wrapper.GetDesk)

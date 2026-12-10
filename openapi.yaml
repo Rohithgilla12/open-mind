@@ -684,6 +684,35 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /billing/sync:
+    post:
+      operationId: syncBilling
+      description: "Refresh the caller's plan from RevenueCat now, and release held items if the caller is entitled. Clients call it right after a purchase or restore, so a slow or lost webhook never leaves a paying user on the free plan. With billing off, returns the unlimited plan without calling out."
+      responses:
+        "200":
+          description: the caller's plan after the sync
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountPlan" }
+        "502":
+          description: RevenueCat could not be reached; the stored plan is unchanged
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /billing/webhook:
+    post:
+      operationId: revenueCatWebhook
+      security: []
+      description: "RevenueCat webhook receiver. Authenticated by the Authorization value configured in the RevenueCat dashboard (REVENUECAT_WEBHOOK_AUTH), not a user credential. The body is only used to find which app user IDs to re-sync; the plan itself is always re-read from RevenueCat's API. Returns 200 for any authenticated delivery, even one it can't use, so RevenueCat doesn't retry it forever. 404 when billing is off."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: accepted }
+        "401": { description: wrong or missing Authorization value }
+        "404": { description: billing is not enabled on this server }
   /settings:
     get:
       operationId: getSettings
@@ -798,7 +827,7 @@ components:
         userTags: { type: array, items: { type: string } }
         palette: { type: array, items: { type: string } }
         cardType: { type: string, enum: [article, product, book, recipe, video, tweet, image, note, quote, repo] }
-        status: { type: string, enum: [pending, enriched, failed] }
+        status: { type: string, enum: [pending, enriched, failed, held], description: "held: saved past the free plan's AI allowance (or a feed item on the free plan). Extraction ran; summary, tags, and semantic search wait until the account is on Pro." }
         createdAt: { type: string, format: date-time }
         pinnedAt: { type: string, format: date-time, nullable: true, description: "When the item was pinned to the Desk; null if not pinned." }
         pageCount: { type: integer, nullable: true, description: "Page count when the item's original is a stored PDF; null otherwise." }
@@ -1066,11 +1095,23 @@ components:
         name: { type: string }
     Account:
       type: object
-      required: [itemCount, assetBytes]
+      required: [id, itemCount, assetBytes, plan]
       properties:
+        id: { type: string, format: uuid, description: "The account's server ID. Mobile and web pass it to RevenueCat as the app user ID." }
+        plan: { $ref: "#/components/schemas/AccountPlan" }
         email: { type: string, description: "The account's e-mail. Empty in single-user token mode, which has no identity provider — callers must render a neutral label rather than inventing one." }
         itemCount: { type: integer, format: int64, description: "Items the caller owns." }
         assetBytes: { type: integer, format: int64, description: "Total bytes of uploaded assets. There is no quota — self-hosting is unbounded — so this is usage, not a fraction of a limit." }
+    AccountPlan:
+      type: object
+      required: [tier, aiUsed, held]
+      properties:
+        tier: { type: string, enum: [free, pro, comp, unlimited], description: "unlimited: billing is off on this server (self-hosted). comp: Pro granted free. A Pro plan past its expiry reads free." }
+        expiresAt: { type: string, format: date-time, nullable: true, description: "When Pro lapses unless renewed. Null for comp, lifetime, free, and unlimited." }
+        store: { type: string, description: "Where the subscription was bought (app_store, play_store, rc_billing), so clients can link to the right place to manage it. Empty when not on a paid plan." }
+        aiAllowance: { type: integer, nullable: true, description: "Items that get AI on this plan. Set only on free." }
+        aiUsed: { type: integer, description: "Items that have had AI enrichment; on free this is what counts against aiAllowance." }
+        held: { type: integer, description: "Library saves waiting for AI because the free allowance is used up." }
     Settings:
       type: object
       properties:

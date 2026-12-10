@@ -33,6 +33,15 @@ func claimRateLimit(trusted []*net.IPNet) func(http.Handler) http.Handler {
 	}, trusted)
 }
 
+// webhookRateLimit gives POST /billing/webhook its own per-IP bucket (60/min,
+// burst 30). Deliveries are bursty but low volume, and the route sits before
+// user auth, so it needs a ceiling of its own.
+func webhookRateLimit(trusted []*net.IPNet) func(http.Handler) http.Handler {
+	return perIPRateLimit(rate.Limit(1), 30, func(method, path string) bool {
+		return method == http.MethodPost && path == "/billing/webhook"
+	}, trusted)
+}
+
 // mcpRateKey buckets an /mcp request by the presented credential (hashed) so
 // agent sessions get isolated, generous buckets regardless of which IP or
 // proxy they arrive through — the web container proxies all browser-origin
@@ -150,6 +159,7 @@ func guarded(method, path string) bool {
 		(method == http.MethodGet && path == "/export") ||
 		(method == http.MethodPost && path == "/assets") ||
 		(method == http.MethodPost && path == "/feeds") ||
+		(method == http.MethodPost && path == "/billing/sync") ||
 		(method == http.MethodPatch && path == "/settings") ||
 		// Kindle sends enqueue an SMTP delivery per call — unthrottled they'd be
 		// an email-amplification vector, so both are guarded like other writes.

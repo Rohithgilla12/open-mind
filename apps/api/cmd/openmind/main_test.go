@@ -111,3 +111,25 @@ func TestBuildNotifyDepsNoExpoNoReceiptChecker(t *testing.T) {
 		t.Fatal("want no Receipts checker when the expo channel is disabled")
 	}
 }
+
+func TestBillingConfigFromEnv(t *testing.T) {
+	tests := []struct {
+		name, key, hook, mode string
+		want                  bool
+	}{
+		{"nothing set", "", "", "clerk", false},
+		{"only the key", "sk_x", "", "clerk", false},
+		{"only the webhook secret", "", "Bearer x", "clerk", false},
+		{"token mode", "sk_x", "Bearer x", "token", false},
+		{"clerk with both", "sk_x", "Bearer x", "clerk", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("REVENUECAT_SECRET_KEY", tt.key)
+			t.Setenv("REVENUECAT_WEBHOOK_AUTH", tt.hook)
+			if got := billingConfigFromEnv(tt.mode).Enabled(); got != tt.want {
+				t.Errorf("Enabled() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

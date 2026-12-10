@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/rohithgilla12/openmind/api/internal/billing"
 	"github.com/rohithgilla12/openmind/api/internal/enrich"
 	"github.com/rohithgilla12/openmind/api/internal/geo"
 	"github.com/rohithgilla12/openmind/api/internal/notify"
@@ -25,6 +26,10 @@ import (
 type EnrichArgs struct {
 	UserID uuid.UUID `json:"user_id"`
 	ItemID uuid.UUID `json:"item_id"`
+	// Released marks a job re-queued by release_held_items after the user
+	// subscribed. Its terminal failure sends no per-item notice: a release can
+	// queue hundreds of items, and one provider outage would spam the user.
+	Released bool `json:"released,omitempty"`
 }
 
 // Kind identifies the job type in River.
@@ -54,7 +59,7 @@ func (w *EnrichWorker) Work(ctx context.Context, job *river.Job[EnrichArgs]) err
 		// and invisible to the user. Successful enrichment stays silent by
 		// design — the item simply appearing in the Library is the success
 		// signal, which is the point of "capture is sacred".
-		if job.Attempt >= job.MaxAttempts {
+		if job.Attempt >= job.MaxAttempts && !job.Args.Released {
 			if nerr := EnqueueNotification(ctx, w.Pipeline.Store, job.Args.UserID, notify.CategoryLifecycle,
 				fmt.Sprintf("lifecycle:enrich-failed:%s", job.Args.ItemID),
 				"We couldn't finish processing a save", "It's still in your Library — open it to retry.",
@@ -68,7 +73,8 @@ func (w *EnrichWorker) Work(ctx context.Context, job *river.Job[EnrichArgs]) err
 		return nil
 	}
 	item, err := w.Pipeline.Store.Queries.GetItem(ctx, db.GetItemParams{UserID: job.Args.UserID, ID: job.Args.ItemID})
-	if err != nil || !enrich.IsSocialVideoURL(item.Url) {
+	// A held item made no AI call, so its AI follow-up waits for the release.
+	if err != nil || item.Status != "enriched" || !enrich.IsSocialVideoURL(item.Url) {
 		return nil
 	}
 	if _, err := w.River.Insert(ctx, ExtractPlacesArgs{UserID: job.Args.UserID, ItemID: job.Args.ItemID}, nil); err != nil {
@@ -104,7 +110,10 @@ const pollInterval = 30 * time.Minute
 // deep media is unavailable (binaries not on PATH) or the ceiling doesn't
 // require it. clerkSecretKey authenticates the delete_clerk_user worker
 // against Clerk's Backend API; it too is unused on the insert-only path.
-func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefresher, kindleDeps KindleDeps, notifyDeps NotifyDeps, geocoder geo.Geocoder, reelMode reelmedia.Mode, reelExtractor *reelmedia.Extractor, workersOn bool, clerkSecretKey string) (*river.Client[pgx.Tx], error) {
+// rc is the RevenueCat client when billing is on: it registers the sync,
+// release, sweep, and subscriber-deletion workers plus the release queue.
+// Nil (billing off) registers none of them.
+func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefresher, kindleDeps KindleDeps, notifyDeps NotifyDeps, geocoder geo.Geocoder, reelMode reelmedia.Mode, reelExtractor *reelmedia.Extractor, workersOn bool, clerkSecretKey string, rc billing.RevenueCat) (*river.Client[pgx.Tx], error) {
 	cfg := &river.Config{}
 	// scanWorker, enrichWorker, notifyScanWorker, and driftScanWorker are
 	// registered before the client exists (AddWorker needs a worker instance
@@ -116,6 +125,9 @@ func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefr
 	var enrichWorker *EnrichWorker
 	var notifyScanWorker *ScanNotificationsWorker
 	var driftScanWorker *ScanDriftScoresWorker
+	var syncWorker *SyncEntitlementWorker
+	var releaseWorker *ReleaseHeldItemsWorker
+	var sweepWorker *SweepHeldItemsWorker
 	if workersOn {
 		workers := river.NewWorkers()
 		scanWorker = &ScanDigestsWorker{Store: p.Store, Provider: p.AI, Deps: kindleDeps}
@@ -146,6 +158,16 @@ func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefr
 		cfg.Queues = map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 5},
 			notifyQueue:        {MaxWorkers: 3},
+		}
+		if rc != nil {
+			syncWorker = &SyncEntitlementWorker{Store: p.Store, RC: rc}
+			releaseWorker = &ReleaseHeldItemsWorker{Store: p.Store}
+			sweepWorker = &SweepHeldItemsWorker{Store: p.Store}
+			river.AddWorker(workers, syncWorker)
+			river.AddWorker(workers, releaseWorker)
+			river.AddWorker(workers, sweepWorker)
+			river.AddWorker(workers, &DeleteRevenueCatSubscriberWorker{RC: rc})
+			cfg.Queues[releaseQueue] = river.QueueConfig{MaxWorkers: 1}
 		}
 		cfg.PeriodicJobs = []*river.PeriodicJob{
 			river.NewPeriodicJob(
@@ -179,6 +201,13 @@ func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefr
 				&river.PeriodicJobOpts{RunOnStart: true},
 			),
 		}
+		if rc != nil {
+			cfg.PeriodicJobs = append(cfg.PeriodicJobs, river.NewPeriodicJob(
+				river.PeriodicInterval(sweepInterval),
+				func() (river.JobArgs, *river.InsertOpts) { return SweepHeldItemsArgs{}, nil },
+				nil,
+			))
+		}
 	}
 	client, err := river.NewClient(riverpgxv5.New(pool), cfg)
 	if err != nil {
@@ -189,6 +218,11 @@ func NewRiverClient(pool *pgxpool.Pool, p *enrich.Pipeline, feedService FeedRefr
 		enrichWorker.River = client
 		notifyScanWorker.River = client
 		driftScanWorker.River = client
+		if rc != nil {
+			syncWorker.River = client
+			releaseWorker.River = client
+			sweepWorker.River = client
+		}
 	}
 	return client, nil
 }

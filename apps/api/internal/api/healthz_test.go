@@ -60,7 +60,7 @@ func TestHealthzEnrichmentStaleness(t *testing.T) {
 				if err != nil {
 					t.Fatalf("create: %v", err)
 				}
-				if _, err := s.Pool.Exec(ctx, `UPDATE items SET status = $2, created_at = now() - $3::interval WHERE id = $1`, item.ID, sd.status, sd.age); err != nil {
+				if _, err := s.Pool.Exec(ctx, `UPDATE items SET status = $2, created_at = now() - $3::interval, queued_at = now() - $3::interval WHERE id = $1`, item.ID, sd.status, sd.age); err != nil {
 					t.Fatalf("backdating: %v", err)
 				}
 			}

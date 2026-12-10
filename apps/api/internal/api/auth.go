@@ -45,6 +45,8 @@ type AuthConfig struct {
 	// ClerkSecretKey lets account deletion also remove the Clerk identity.
 	// Empty in clerk mode deletes the account's data but leaves the identity.
 	ClerkSecretKey string
+	// Billing switches Openmind Pro on; the zero value is billing off.
+	Billing BillingConfig
 }
 
 // authenticate resolves the caller's identity for every request except
@@ -62,7 +64,9 @@ type AuthConfig struct {
 func authenticate(s *store.Store, cfg AuthConfig) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/healthz" || (r.Method == http.MethodPost && r.URL.Path == "/device-links/claim") {
+			// RevenueCat's webhook carries its own shared secret, checked by the
+			// handler, not a user credential.
+			if r.URL.Path == "/healthz" || (r.Method == http.MethodPost && (r.URL.Path == "/device-links/claim" || r.URL.Path == "/billing/webhook")) {
 				next.ServeHTTP(w, r)
 				return
 			}

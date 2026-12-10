@@ -107,6 +107,15 @@
   alone unless the maintainer reopens it.
 
 ## Next
+- **Openmind Pro, phases 2 to 4** (spec:
+  `docs/superpowers/specs/20261210-monetisation-revenuecat-design.md`). Phase 1,
+  the server, shipped dark on 2026-12-10 (`feat/monetisation-phase1`). Still to do:
+  web (Plan section in Settings with a Web Purchase Link, held chip, real
+  prices on `/welcome`), mobile (`react-native-purchases` with
+  `appUserID = account.id`, paywall, restore, held chip; then TestFlight and
+  the Play closed test), and switch-on: run
+  `UPDATE users SET plan = 'comp' WHERE created_at < <switch-on time>;`, then set
+  `REVENUECAT_SECRET_KEY` and `REVENUECAT_WEBHOOK_AUTH` on the api.
 - (see Issues)
 - Landing page follow-ups (hosted-first rewrite, `feat/landing-hosted-first`):
   - When the App Store listing is live, set `IOS_APP_URL` in
