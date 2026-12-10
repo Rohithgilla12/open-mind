@@ -15,3 +15,23 @@ void globalThis.fetch;
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
+
+// The RevenueCat SDKs need their native modules. lib/purchases.ts is the only
+// importer; its own test overrides these with richer mocks.
+jest.mock("react-native-purchases", () => ({
+  __esModule: true,
+  default: {
+    isConfigured: jest.fn(async () => false),
+    configure: jest.fn(),
+    getAppUserID: jest.fn(),
+    logIn: jest.fn(),
+    logOut: jest.fn(),
+    isAnonymous: jest.fn(async () => true),
+    restorePurchases: jest.fn(),
+  },
+}));
+jest.mock("react-native-purchases-ui", () => ({
+  __esModule: true,
+  default: { presentPaywall: jest.fn() },
+  PAYWALL_RESULT: {},
+}));

@@ -70,6 +70,10 @@ function EnrichingLabel() {
   );
 }
 
+function HeldLabel() {
+  return <Text style={styles.held}>WAITING FOR PRO</Text>;
+}
+
 function MetaLine({ label, domain }: { label: string; domain: string | null }) {
   const text = domain ? `${label.toUpperCase()} · ${domain}` : label.toUpperCase();
   return <Text style={styles.meta}>{text}</Text>;
@@ -116,6 +120,8 @@ export function ItemCard({ item, settings, onPress, onLongPress, onPickColor, on
   const heroRef = useRef<View>(null);
   const kind = cardKind(item.cardType);
   const pending = item.status === "pending";
+  // Saved past the free AI allowance: kept, but no summary until Pro.
+  const held = item.status === "held";
   const pinned = !!item.pinnedAt;
   const domain = hostOf(item.url);
   const dots = item.palette ?? [];
@@ -175,7 +181,7 @@ export function ItemCard({ item, settings, onPress, onLongPress, onPickColor, on
         </Text>
         <Text style={styles.quoteAttribution}>{attribution ? `${attribution} — Quote` : "Quote"}</Text>
         <PaletteDots dots={dots} onPickColor={onPickColor} />
-        {pending ? <EnrichingLabel /> : null}
+        {pending ? <EnrichingLabel /> : held ? <HeldLabel /> : null}
       </View>,
     );
   }
@@ -192,7 +198,7 @@ export function ItemCard({ item, settings, onPress, onLongPress, onPickColor, on
           <PaletteDots dots={dots} onPickColor={onPickColor} />
           <MetaLine label={typeLabel.note} domain={domain} />
         </View>
-        {pending ? <EnrichingLabel /> : null}
+        {pending ? <EnrichingLabel /> : held ? <HeldLabel /> : null}
       </View>,
     );
   }
@@ -211,7 +217,7 @@ export function ItemCard({ item, settings, onPress, onLongPress, onPickColor, on
             <PaletteDots dots={dots} onPickColor={onPickColor} />
             <MetaLine label={typeLabel.image} domain={domain} />
           </View>
-          {pending ? <EnrichingLabel /> : null}
+          {pending ? <EnrichingLabel /> : held ? <HeldLabel /> : null}
         </View>
       </View>,
     );
@@ -234,7 +240,7 @@ export function ItemCard({ item, settings, onPress, onLongPress, onPickColor, on
           <PaletteDots dots={dots} onPickColor={onPickColor} />
           <MetaLine label={typeLabel[kind]} domain={domain} />
         </View>
-        {pending ? <EnrichingLabel /> : null}
+        {pending ? <EnrichingLabel /> : held ? <HeldLabel /> : null}
       </View>
     </View>,
   );
@@ -293,6 +299,13 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.4,
     color: colors.cobalt,
+    marginTop: 6,
+  },
+  held: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    letterSpacing: 0.4,
+    color: colors.inkFaint,
     marginTop: 6,
   },
   quoteGlyph: { fontFamily: fonts.serifBold, fontSize: 34, color: colors.gold, lineHeight: 34 },

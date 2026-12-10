@@ -17,6 +17,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { PurchasesGate } from "@/lib/account";
 import { CaptureQueueProvider } from "@/lib/capture-queue-context";
 import { MorphProvider } from "@/lib/morph";
 import { clerkPublishableKey, tokenCache } from "@/lib/clerk";
@@ -124,6 +125,7 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <ShareIntentGate />
           <NotificationRouterGate />
+          <PurchasesGate />
           <Stack
             screenOptions={{
               headerShown: false,

@@ -107,17 +107,21 @@
   alone unless the maintainer reopens it.
 
 ## Next
-- **Openmind Pro, phases 3 and 4** (spec:
-  `docs/superpowers/specs/20261210-monetisation-revenuecat-design.md`). Phase 1,
-  the server, and phase 2, the web (`feat/monetisation-web`), shipped dark on
-  2026-12-10. Still to do: mobile (`react-native-purchases` with
-  `appUserID = account.id`, paywall, restore, held chip; then TestFlight and
-  the Play closed test), and switch-on: run
+- **Openmind Pro, store setup and switch-on** (spec:
+  `docs/superpowers/specs/20261210-monetisation-revenuecat-design.md`). The
+  server, web, and mobile code shipped dark on 2026-12-10 (phases 1 to 3). Still
+  to do, all outside the code: products `openmind_pro_monthly` and
+  `openmind_pro_annual` in App Store Connect, Play Console, and RevenueCat Web
+  Billing on one `pro` entitlement and one offering with a paywall; set
+  `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` as EAS
+  env vars; ship a TestFlight build and start the Play closed test (12 testers,
+  14 days). Then switch on: run
   `UPDATE users SET plan = 'comp' WHERE created_at < <switch-on time>;`, set
   `REVENUECAT_SECRET_KEY` and `REVENUECAT_WEBHOOK_AUTH` on the api and
   `RC_WEB_PURCHASE_URL` on the web, point the Web Purchase Link's success
-  redirect at `/settings/devices?upgraded=1`, then flip `BILLING_LIVE` in
-  `apps/web/app/welcome/page.tsx` to show real prices.
+  redirect at `/settings/devices?upgraded=1`, flip `BILLING_LIVE` in
+  `apps/web/app/welcome/page.tsx`, and make a sandbox purchase on each platform.
+  App Store privacy label gains Purchases (the manifest already declares it).
 - (see Issues)
 - Landing page follow-ups (hosted-first rewrite, `feat/landing-hosted-first`):
   - When the App Store listing is live, set `IOS_APP_URL` in

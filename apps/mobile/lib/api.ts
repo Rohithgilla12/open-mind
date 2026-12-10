@@ -710,3 +710,59 @@ export async function unregisterPushDevice(
     return { ok: false, status: 0 };
   }
 }
+
+/** The caller's plan (OpenAPI AccountPlan). `unlimited` means billing is off on this instance. */
+export type AccountPlan = {
+  tier: "free" | "pro" | "comp" | "unlimited";
+  expiresAt?: string | null;
+  /** app_store, play_store, or rc_billing; empty when not on a paid plan. */
+  store?: string;
+  aiAllowance?: number | null;
+  aiUsed: number;
+  held: number;
+};
+
+export type Account = { id: string; plan: AccountPlan };
+
+/**
+ * The signed-in account via GET {instanceUrl}/api/account. `id` is also the
+ * RevenueCat app user ID. Throws ApiError (status 0 offline).
+ */
+export async function getAccount(override?: Settings): Promise<Account> {
+  const settings = await resolveSettings(override);
+  if (!settings) throw new ApiError(0);
+  let res: Response;
+  try {
+    res = await fetch(`${settings.instanceUrl}/api/account`, {
+      method: "GET",
+      headers: authHeaders(settings.token),
+    });
+  } catch {
+    throw new ApiError(0);
+  }
+  if (!res.ok) throw new ApiError(res.status);
+  const body = (await res.json()) as Account;
+  return { id: body.id, plan: body.plan };
+}
+
+/**
+ * Ask the server to re-read the plan from RevenueCat now, via
+ * POST {instanceUrl}/api/billing/sync. Called right after a purchase or
+ * restore so a slow webhook never leaves a paying user on free.
+ */
+export async function syncBilling(
+  override?: Settings,
+): Promise<{ ok: true; plan: AccountPlan } | { ok: false; status: number }> {
+  const settings = await resolveSettings(override);
+  if (!settings) return { ok: false, status: 0 };
+  try {
+    const res = await fetch(`${settings.instanceUrl}/api/billing/sync`, {
+      method: "POST",
+      headers: authHeaders(settings.token),
+    });
+    if (!res.ok) return { ok: false, status: res.status };
+    return { ok: true, plan: (await res.json()) as AccountPlan };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}

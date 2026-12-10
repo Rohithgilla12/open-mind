@@ -434,6 +434,7 @@ function Body({
           {title && summary ? <Text style={styles.quoteAttribution}>— {title}</Text> : null}
           <PaletteDots dots={dots} />
         </View>
+        {item.status === "held" ? <HeldNotice /> : null}
         {item.url ? <OpenOriginalPill url={item.url} /> : null}
         {item.url ? (
           <SecondaryActions onCopyLink={onCopyLink} onShare={onShare} onKindle={onKindle} kindleBusy={kindleBusy} />
@@ -464,6 +465,7 @@ function Body({
         {title || host || "Untitled"}
       </Text>
       {summary ? <Text style={styles.summary}>{summary}</Text> : null}
+      {item.status === "held" ? <HeldNotice /> : null}
       {item.url ? <OpenOriginalPill url={item.url} /> : null}
       {item.url ? (
         <SecondaryActions onCopyLink={onCopyLink} onShare={onShare} onKindle={onKindle} kindleBusy={kindleBusy} />
@@ -484,6 +486,21 @@ function Body({
         </Text>
       )}
     </ScrollView>
+  );
+}
+
+// Past the free AI allowance: the save and its text are kept, the AI waits.
+function HeldNotice() {
+  const router = useRouter();
+  return (
+    <View style={styles.heldNotice}>
+      <Text style={styles.heldNoticeText}>
+        Saved and kept safe. Its summary, tags, and search are waiting for Openmind Pro.
+      </Text>
+      <Pressable onPress={() => router.push("/settings")} hitSlop={8}>
+        <Text style={styles.heldNoticeLink}>See your plan →</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -590,6 +607,16 @@ const styles = StyleSheet.create({
     lineHeight: 34,
     marginBottom: spacing.md,
   },
+  heldNotice: {
+    backgroundColor: colors.note,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  heldNoticeText: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink },
+  heldNoticeLink: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.cobalt, marginTop: spacing.sm },
   summary: {
     fontFamily: fonts.serif,
     fontStyle: "italic",
