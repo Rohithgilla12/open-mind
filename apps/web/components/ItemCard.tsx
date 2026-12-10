@@ -19,18 +19,22 @@ function clamp(lines: number): CSSProperties {
   };
 }
 
-function Enriching() {
+/**
+ * The status line on a card still waiting for AI: "enriching…" while the job
+ * runs, or "waiting for Pro" for a save held past the free plan's allowance.
+ */
+function Enriching({ held = false }: { held?: boolean }) {
   return (
     <p
       style={{
         fontFamily: font.mono,
         fontSize: "0.72rem",
         letterSpacing: ".02em",
-        color: color.cobalt,
+        color: held ? color.inkFaintAlt : color.cobalt,
         margin: "10px 0 0",
       }}
     >
-      enriching…
+      {held ? "waiting for Pro" : "enriching…"}
     </p>
   );
 }
@@ -206,6 +210,7 @@ const specStyle: CSSProperties = {
 export function ItemCard({ item }: { item: Item }) {
   const kind = cardKind(item.cardType);
   const pending = item.status === "pending";
+  const held = item.status === "held";
   const failed = item.status === "failed";
   const domain = domainOf(item.url);
   // A failed extraction never ran classification, so these items stay `article`
@@ -249,7 +254,7 @@ export function ItemCard({ item }: { item: Item }) {
           <div style={{ display: "flex", gap: 5, marginTop: 12 }}>
             <Palette colors={dots} colorLinks />
           </div>
-          {pending ? <Enriching /> : null}
+          {pending || held ? <Enriching held={held} /> : null}
         </div>
       </article>
     );
@@ -273,7 +278,7 @@ export function ItemCard({ item }: { item: Item }) {
             {withDomain("Image")}
           </span>
         </div>
-        {pending ? <div style={{ padding: "0 13px 12px" }}><Enriching /></div> : null}
+        {pending || held ? <div style={{ padding: "0 13px 12px" }}><Enriching held={held} /></div> : null}
       </article>
     );
   }
@@ -296,7 +301,7 @@ export function ItemCard({ item }: { item: Item }) {
           <div style={{ display: "flex", gap: 5, marginTop: 12 }}>
             <Palette colors={dots} colorLinks />
           </div>
-          {pending ? <Enriching /> : null}
+          {pending || held ? <Enriching held={held} /> : null}
         </div>
       </article>
     );
@@ -333,7 +338,7 @@ export function ItemCard({ item }: { item: Item }) {
             </div>
           ) : null}
           <Footer dots={dots} meta={withDomain("Post")} viaFeed={!!item.feedId} />
-          {pending ? <Enriching /> : null}
+          {pending || held ? <Enriching held={held} /> : null}
         </div>
       </article>
     );
@@ -381,7 +386,7 @@ export function ItemCard({ item }: { item: Item }) {
           {item.title ? <h2 style={serifTitle(16)}>{item.title}</h2> : null}
           {item.summary ? <p style={specStyle}>{renderInlineMarkdown(item.summary)}</p> : null}
           <Footer dots={dots} meta={withDomain("Video")} viaFeed={!!item.feedId} />
-          {pending ? <Enriching /> : null}
+          {pending || held ? <Enriching held={held} /> : null}
         </div>
       </article>
     );
@@ -400,7 +405,7 @@ export function ItemCard({ item }: { item: Item }) {
           {item.summary ? <p style={{ ...specStyle, ...clamp(2) }}>{renderInlineMarkdown(item.summary)}</p> : null}
           <Tags tags={unionTags(item.tags, item.userTags)} />
           <Footer dots={dots} meta={withDomain("Product")} viaFeed={!!item.feedId} />
-          {pending ? <Enriching /> : null}
+          {pending || held ? <Enriching held={held} /> : null}
         </div>
       </article>
     );
@@ -418,7 +423,7 @@ export function ItemCard({ item }: { item: Item }) {
           {item.title ? <h2 style={serifTitle(15.5)}>{item.title}</h2> : null}
           <Tags tags={unionTags(item.tags, item.userTags)} />
           <Footer dots={dots} meta={withDomain("Book")} viaFeed={!!item.feedId} />
-          {pending ? <Enriching /> : null}
+          {pending || held ? <Enriching held={held} /> : null}
         </div>
       </article>
     );
@@ -440,7 +445,7 @@ export function ItemCard({ item }: { item: Item }) {
             </div>
           ) : null}
           <Footer dots={dots} meta={withDomain("Recipe")} viaFeed={!!item.feedId} />
-          {pending ? <Enriching /> : null}
+          {pending || held ? <Enriching held={held} /> : null}
         </div>
       </article>
     );
@@ -459,7 +464,7 @@ export function ItemCard({ item }: { item: Item }) {
         {item.summary ? <p style={summaryStyle}>{renderInlineMarkdown(item.summary)}</p> : null}
         <Tags tags={unionTags(item.tags, item.userTags)} />
         <Footer dots={dots} meta={withDomain(typeLabel[kind])} viaFeed={!!item.feedId} />
-        {pending ? <Enriching /> : null}
+        {pending || held ? <Enriching held={held} /> : null}
         {failed ? <Unfetched /> : null}
       </div>
     </article>

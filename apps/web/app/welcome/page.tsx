@@ -13,14 +13,24 @@
 //
 // Every claim here is meant to describe shipped behaviour on the hosted
 // instance. Features that depend on server config we can't promise (Send to
-// Kindle needs SMTP) are left off. Pricing is "early access" until billing
-// exists — don't add numbers before there's a way to pay them.
+// Kindle needs SMTP) are left off. Pricing reads "early access" until
+// BILLING_LIVE is flipped, which happens at billing switch-on (when the API has
+// REVENUECAT_* set): don't show numbers before there's a way to pay them.
 import { tokens } from "@openmind/ui";
+
+// Flip to true at billing switch-on. The hero note, pricing, FAQ, and final
+// call to action all follow. Prices match the store and web checkout products.
+const BILLING_LIVE: boolean = false;
+const FREE_ALLOWANCE = 200;
+const PRO_MONTHLY = "$4.99";
+const PRO_ANNUAL = "$39.99";
+const FREE_LINE = BILLING_LIVE
+  ? `Free for your first ${FREE_ALLOWANCE} saves`
+  : "Free during early access";
 
 export const metadata = {
   title: "Openmind — save anything, find it by a fragment",
-  description:
-    "A commonplace book for everything you notice. Save links, notes, quotes, and photos in a second; Openmind summarises, tags, and organises them so you can find anything again by a word, a colour, or a vibe. Free during early access.",
+  description: `A commonplace book for everything you notice. Save links, notes, quotes, and photos in a second; Openmind summarises, tags, and organises them so you can find anything again by a word, a colour, or a vibe. ${FREE_LINE}.`,
 };
 
 const REPO = "https://github.com/Rohithgilla12/open-mind";
@@ -233,7 +243,7 @@ export default function WelcomePage() {
             </a>
           </div>
           <p className="lp-reassure">
-            Free during early access · No card needed ·{" "}
+            {FREE_LINE} · No card needed ·{" "}
             {IOS_APP_URL ? (
               <a href={IOS_APP_URL} style={link}>
                 Get the iPhone app
@@ -466,48 +476,101 @@ export default function WelcomePage() {
 
         {/* ------------------------------------------------------- pricing */}
         <div className="lp-wrap">
-          <SectionHead
-            id="pricing"
-            label="Pricing"
-            title="Free while we're in early access"
-            lede="Use everything in Openmind at no cost while we build it out. Paid plans are on the way, and your library is always yours to export."
-          />
-          <div className="lp-plans">
-            <Plan
-              featured
-              name="Early access"
-              price="Free"
-              note="Everything in Openmind, hosted for you."
-              features={[
-                "AI summaries, tags, and colours on every save",
-                "Search by meaning, keyword, or colour",
-                "Reader, highlights, Drift, Desk, and Lenses",
-                "Import from Pocket, Raindrop, and more",
-                "No card needed",
-              ]}
-              cta={{ href: "/login", label: "Get started free" }}
-            />
-            <Plan
-              name="Pro"
-              price="Coming soon"
-              note="Paid plans arrive after early access."
-              features={[
-                "Everything in early access",
-                "Export your library at any time, on any plan",
-              ]}
-            />
-            <Plan
-              name="Self-hosted"
-              price="Free"
-              note="Prefer to run it yourself? Openmind is open source."
-              features={[
-                "Your server, your database",
-                "Bring your own AI provider, or none",
-                "AGPL-3.0 licence",
-              ]}
-              cta={{ href: SELF_HOST_GUIDE, label: "Self-hosting guide" }}
-            />
-          </div>
+          {BILLING_LIVE ? (
+            <>
+              <SectionHead
+                id="pricing"
+                label="Pricing"
+                title="Start free. Upgrade when your Mind outgrows it."
+                lede="Every save is kept on every plan. Pro is for when you want the AI on all of them, and your library is always yours to export."
+              />
+              <div className="lp-plans">
+                <Plan
+                  name="Free"
+                  price="$0"
+                  note={`AI on your first ${FREE_ALLOWANCE} saves.`}
+                  features={[
+                    `Summaries, tags, and search by meaning on ${FREE_ALLOWANCE} saves`,
+                    `Keep saving past ${FREE_ALLOWANCE}: new saves wait for Pro, nothing is lost`,
+                    "Reader, highlights, Drift, Desk, and Lenses",
+                    "Import from Pocket, Raindrop, and more",
+                    "No card needed",
+                  ]}
+                  cta={{ href: "/login", label: "Get started free" }}
+                />
+                <Plan
+                  featured
+                  name="Pro"
+                  price={`${PRO_MONTHLY}/month`}
+                  note={`or ${PRO_ANNUAL} a year, a third off.`}
+                  features={[
+                    "AI on every save, with no limit",
+                    "RSS feeds summarised and tagged",
+                    "Saves waiting from the free plan are processed straight away",
+                    "One subscription across web, iPhone, and Android",
+                    "Export your library at any time",
+                  ]}
+                  cta={{ href: "/login", label: "Start free, upgrade any time" }}
+                />
+                <Plan
+                  name="Self-hosted"
+                  price="Free"
+                  note="Prefer to run it yourself? Openmind is open source."
+                  features={[
+                    "Your server, your database",
+                    "Bring your own AI provider, or none",
+                    "AGPL-3.0 licence",
+                  ]}
+                  cta={{ href: SELF_HOST_GUIDE, label: "Self-hosting guide" }}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <SectionHead
+                id="pricing"
+                label="Pricing"
+                title="Free while we're in early access"
+                lede="Use everything in Openmind at no cost while we build it out. Paid plans are on the way, and your library is always yours to export."
+              />
+              <div className="lp-plans">
+                <Plan
+                  featured
+                  name="Early access"
+                  price="Free"
+                  note="Everything in Openmind, hosted for you."
+                  features={[
+                    "AI summaries, tags, and colours on every save",
+                    "Search by meaning, keyword, or colour",
+                    "Reader, highlights, Drift, Desk, and Lenses",
+                    "Import from Pocket, Raindrop, and more",
+                    "No card needed",
+                  ]}
+                  cta={{ href: "/login", label: "Get started free" }}
+                />
+                <Plan
+                  name="Pro"
+                  price="Coming soon"
+                  note="Paid plans arrive after early access."
+                  features={[
+                    "Everything in early access",
+                    "Export your library at any time, on any plan",
+                  ]}
+                />
+                <Plan
+                  name="Self-hosted"
+                  price="Free"
+                  note="Prefer to run it yourself? Openmind is open source."
+                  features={[
+                    "Your server, your database",
+                    "Bring your own AI provider, or none",
+                    "AGPL-3.0 licence",
+                  ]}
+                  cta={{ href: SELF_HOST_GUIDE, label: "Self-hosting guide" }}
+                />
+              </div>
+            </>
+          )}
         </div>
 
         {/* ----------------------------------------------------------- FAQ */}
@@ -515,9 +578,21 @@ export default function WelcomePage() {
           <SectionHead id="faq" label="FAQ" title="Questions" />
           <div className="lp-faqs">
             <Faq q="Is Openmind free?">
-              Yes, while we're in early access, and no card is needed. Paid plans
-              are coming. Whatever happens, you can export your whole library at
-              any time.
+              {BILLING_LIVE ? (
+                <>
+                  You can start free, with no card. Your first {FREE_ALLOWANCE} saves
+                  get AI summaries, tags, and search by meaning. Past that, saves
+                  still land and wait for Pro, at {PRO_MONTHLY} a month or{" "}
+                  {PRO_ANNUAL} a year. You can export your whole library at any
+                  time, on any plan.
+                </>
+              ) : (
+                <>
+                  Yes, while we're in early access, and no card is needed. Paid
+                  plans are coming. Whatever happens, you can export your whole
+                  library at any time.
+                </>
+              )}
             </Faq>
             <Faq q="Is there an iPhone app?">
               {IOS_APP_URL ? (
@@ -571,7 +646,7 @@ export default function WelcomePage() {
               Start keeping what you notice.
             </h2>
             <p style={{ ...prose, color: "rgba(244,240,230,.72)", margin: "12px 0 26px" }}>
-              Free during early access. No card needed.
+              {FREE_LINE}. No card needed.
             </p>
             <a href="/login" className="lp-cta lp-cta-light">
               Get started free
